@@ -63,14 +63,14 @@ describe('Inhalte: echte Inhalte', () => {
 
 describe('Inhalte: Frontmatter-Prüfung', () => {
   it('gültiger Beitrag', () => {
-    const r = validatePost('2026-11-24-hola', tmpPost(), base(), original, places);
+    const r = validatePost('20261124-hola', tmpPost(), base(), original, places);
     expect(r.errors).toEqual([]);
     expect(r.post?.place?.name).toBe('Ciudad de México');
   });
 
   it('Pflichtfelder', () => {
     const r = validatePost(
-      '2026-11-24-hola',
+      '20261124-hola',
       tmpPost(),
       { translation: base().translation },
       original,
@@ -82,12 +82,10 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
 
   it('Beitrag ohne Ort ist erlaubt, unbekannter Ort nicht', () => {
     const { place: _p, ...noPlace } = base();
-    expect(validatePost('2026-11-24-hola', tmpPost(), noPlace, original, places).errors).toEqual(
-      [],
-    );
+    expect(validatePost('20261124-hola', tmpPost(), noPlace, original, places).errors).toEqual([]);
     expect(
       validatePost(
-        '2026-11-24-hola',
+        '20261124-hola',
         tmpPost(),
         { ...base(), place: 'tikal' },
         original,
@@ -100,7 +98,7 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     const dir = tmpPost(['01.jpg']);
     expect(
       validatePost(
-        '2026-11-24-hola',
+        '20261124-hola',
         dir,
         { ...base(), photos: [{ file: '01.jpg', alt: 'Ein Foto' }] },
         original,
@@ -108,7 +106,7 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
       ).errors,
     ).toEqual([]);
     const missing = validatePost(
-      '2026-11-24-hola',
+      '20261124-hola',
       dir,
       { ...base(), photos: [{ file: '02.jpg', alt: 'x' }] },
       original,
@@ -116,7 +114,7 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     );
     expect(missing.errors.join()).toMatch(/existiert nicht/);
     const noAlt = validatePost(
-      '2026-11-24-hola',
+      '20261124-hola',
       dir,
       { ...base(), photos: [{ file: '01.jpg' }] },
       original,
@@ -126,7 +124,7 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     const many = Array.from({ length: 61 }, (_, i) => `${String(i).padStart(2, '0')}.jpg`);
     const dir61 = tmpPost(many);
     const tooMany = validatePost(
-      '2026-11-24-hola',
+      '20261124-hola',
       dir61,
       { ...base(), photos: many.map((file) => ({ file, alt: 'x' })) },
       original,
@@ -135,22 +133,22 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     expect(tooMany.errors.join()).toMatch(/höchstens 60 Fotos/);
     const sixty = many.slice(0, 60).map((file) => ({ file, alt: 'x' }));
     expect(
-      validatePost('2026-11-24-hola', dir61, { ...base(), photos: sixty }, original, places).errors,
+      validatePost('20261124-hola', dir61, { ...base(), photos: sixty }, original, places).errors,
     ).toEqual([]);
   });
 
   it('fehlendes oder leeres Original', () => {
     expect(
-      validatePost('2026-11-24-hola', tmpPost(), base(), undefined, places).errors.join(),
+      validatePost('20261124-hola', tmpPost(), base(), undefined, places).errors.join(),
     ).toMatch(/original.md fehlt/);
-    expect(validatePost('2026-11-24-hola', tmpPost(), base(), '  ', places).errors.join()).toMatch(
+    expect(validatePost('20261124-hola', tmpPost(), base(), '  ', places).errors.join()).toMatch(
       /leer/,
     );
   });
 
   it('videos (YouTube) wird nicht mehr akzeptiert und verweist auf clips', () => {
     const r = validatePost(
-      '2026-11-24-hola',
+      '20261124-hola',
       tmpPost(),
       { ...base(), videos: [{ youtube: 'abcdefghijk', title: 'Video' }] },
       original,
@@ -167,7 +165,7 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     ];
     const run = (cover?: unknown) =>
       validatePost(
-        '2026-11-24-hola',
+        '20261124-hola',
         dir,
         { ...base(), photos, ...(cover === undefined ? {} : { cover }) },
         original,
@@ -187,7 +185,7 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     fs.writeFileSync(path.join(dir, 'cover.jpg'), 'x');
     const photos = [{ file: '01.jpg', alt: 'Test' }];
     const run = (extra: Record<string, unknown>) =>
-      validatePost('2026-11-24-hola', dir, { ...base(), photos, ...extra }, original, places);
+      validatePost('20261124-hola', dir, { ...base(), photos, ...extra }, original, places);
     const r = run({ coverGenerated: 'cover.jpg' });
     expect(r.errors).toEqual([]);
     expect(r.post?.generatedCover?.file).toBe('cover.jpg');
@@ -208,7 +206,7 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     const dir = tmpPost(['01.jpg', '01.mp4']);
     const photo = { file: '01.jpg', alt: 'Test', motion: '01.mp4' };
     const run = (p: Record<string, unknown>) =>
-      validatePost('2026-11-24-hola', dir, { ...base(), photos: [p] }, original, places);
+      validatePost('20261124-hola', dir, { ...base(), photos: [p] }, original, places);
     const ok = run(photo);
     expect(ok.errors).toEqual([]);
     expect(ok.post?.photos[0].motion).toBe('01.mp4');
@@ -226,13 +224,13 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     fs.writeFileSync(path.join(dir, 'clips', '01.mp4'), 'x');
     fs.writeFileSync(path.join(dir, 'clips', '01.jpg'), 'x');
     const clip = { file: '01.mp4', title: 'Mariachis', width: 1280, height: 720, duration: 12 };
-    const ok = validatePost('2026-11-24-hola', dir, { ...base(), clips: [clip] }, original, places);
+    const ok = validatePost('20261124-hola', dir, { ...base(), clips: [clip] }, original, places);
     expect(ok.errors).toEqual([]);
     expect(ok.post?.clips).toEqual([clip]);
 
     const bad = (c: Record<string, unknown>) =>
       validatePost(
-        '2026-11-24-hola',
+        '20261124-hola',
         dir,
         { ...base(), clips: [{ ...clip, ...c }] },
         original,
@@ -248,7 +246,7 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
     const many = Array.from({ length: 21 }, () => clip);
     expect(
       validatePost(
-        '2026-11-24-hola',
+        '20261124-hola',
         dir,
         { ...base(), clips: many },
         original,
@@ -269,8 +267,8 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
       path.join(dir, 'places.yaml'),
       '- {id: a, name: A, lat: 19, lon: -99, country: MX, arrived: 2026-11-23}\n',
     );
-    fs.mkdirSync(path.join(dir, 'posts', '2026-11-24-a'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'posts', '2026-11-24-a', 'index.md'), '---\ntitle: A\n---\n');
+    fs.mkdirSync(path.join(dir, 'posts', '20261124-a'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'posts', '20261124-a', 'index.md'), '---\ntitle: A\n---\n');
     expect(() => loadPosts(dir)).toThrow(ContentError);
   });
 });
@@ -282,24 +280,24 @@ describe('Inhalte: mehrere Beiträge pro Tag', () => {
       path.join(dir, 'places.yaml'),
       '- {id: a, name: A, lat: 19, lon: -99, country: MX, arrived: 2026-11-23}\n',
     );
-    for (const slug of ['2026-11-27-1-morgens', '2026-11-27-3-nachts', '2026-11-27-2-abends']) {
+    for (const slug of ['20261127-1-morgens', '20261127-3-nachts', '20261127-2-abends']) {
       const postDir = path.join(dir, 'posts', slug);
       fs.mkdirSync(postDir, { recursive: true });
       fs.writeFileSync(path.join(postDir, 'original.md'), original);
       const fm = { ...base(), place: 'a', date: '2026-11-27' };
       fs.writeFileSync(path.join(postDir, 'index.md'), `---\n${JSON.stringify(fm)}\n---\n`);
     }
-    fs.mkdirSync(path.join(dir, 'posts', '2026-11-28-spaeter'));
-    fs.writeFileSync(path.join(dir, 'posts', '2026-11-28-spaeter', 'original.md'), original);
+    fs.mkdirSync(path.join(dir, 'posts', '20261128-spaeter'));
+    fs.writeFileSync(path.join(dir, 'posts', '20261128-spaeter', 'original.md'), original);
     fs.writeFileSync(
-      path.join(dir, 'posts', '2026-11-28-spaeter', 'index.md'),
+      path.join(dir, 'posts', '20261128-spaeter', 'index.md'),
       `---\n${JSON.stringify({ ...base(), place: 'a', date: '2026-11-28' })}\n---\n`,
     );
     expect(loadPosts(dir).map((p) => p.slug)).toEqual([
-      '2026-11-28-spaeter',
-      '2026-11-27-3-nachts',
-      '2026-11-27-2-abends',
-      '2026-11-27-1-morgens',
+      '20261128-spaeter',
+      '20261127-3-nachts',
+      '20261127-2-abends',
+      '20261127-1-morgens',
     ]);
   });
 });

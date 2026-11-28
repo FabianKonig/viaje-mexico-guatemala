@@ -73,7 +73,7 @@ describe('Aufnahmezeit', () => {
 describe('Import in Aufnahmereihenfolge', () => {
   it('Fotos: Reihenfolge nach EXIF-Zeit, nicht nach Dateiname', async () => {
     const source = tmp('quelle-');
-    const postDir = path.join(tmp('post-'), '2026-11-25-test');
+    const postDir = path.join(tmp('post-'), '20261125-test');
     await photo(path.join(source, 'a.jpg'), '2026:11:24 18:00:00');
     await photo(path.join(source, 'b.jpg'), '2026:11:24 09:00:00');
     await photo(path.join(source, 'c.jpg'), '2026:11:24 09:00:00', '5');
@@ -108,7 +108,7 @@ describe('Import in Aufnahmereihenfolge', () => {
     'Videos: Reihenfolge nach Erstellungszeit; Fotos stehen vor Videos',
     async () => {
       const source = tmp('quelle-');
-      const postDir = path.join(tmp('post-'), '2026-11-25-test');
+      const postDir = path.join(tmp('post-'), '20261125-test');
       const video = (name: string, created: string) =>
         execFileSync(
           'ffmpeg',

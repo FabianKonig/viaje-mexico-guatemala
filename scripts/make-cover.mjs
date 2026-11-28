@@ -2,8 +2,8 @@
 /**
  * Gezeichnetes Titelbild für einen Beitrag erzeugen.
  *
- * Aufruf: node scripts/make-cover.mjs <JJJJ-MM-TT-slug> <zeichnung.svg>   (neue Zeichnung)
- *         node scripts/make-cover.mjs <JJJJ-MM-TT-slug>                   (neu rendern aus cover.svg)
+ * Aufruf: node scripts/make-cover.mjs <JJJJMMTT-slug> <zeichnung.svg>   (neue Zeichnung)
+ *         node scripts/make-cover.mjs <JJJJMMTT-slug>                   (neu rendern aus cover.svg)
  *
  * Kopiert die Zeichnung nach content/posts/<slug>/cover.svg (Quelle, wird eingecheckt, aber nie
  * veröffentlicht), schreibt daraus content/posts/<slug>/cover.jpg (1600×1200, ohne Metadaten) und
@@ -49,7 +49,7 @@ export async function makeCover({ contentDir = 'content', slug, svgFile }) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [slug, svgFile] = process.argv.slice(2);
   if (!slug) {
-    console.error('Aufruf: node scripts/make-cover.mjs <JJJJ-MM-TT-slug> [zeichnung.svg]');
+    console.error('Aufruf: node scripts/make-cover.mjs <JJJJMMTT-slug> [zeichnung.svg]');
     process.exit(1);
   }
   try {

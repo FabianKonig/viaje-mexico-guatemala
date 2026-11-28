@@ -15,8 +15,8 @@ describe('CI-Testumfang', () => {
     expect(scopeFor(['content/places.yaml'])).toBe('content');
     expect(
       scopeFor([
-        'content/posts/2026-11-25-a/index.md',
-        'content/posts/2026-11-25-a/photos/01.jpg',
+        'content/posts/20261125-a/index.md',
+        'content/posts/20261125-a/photos/01.jpg',
         'TODO.md',
       ]),
     ).toBe('content');

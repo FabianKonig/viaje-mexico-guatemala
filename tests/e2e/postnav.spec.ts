@@ -1,11 +1,11 @@
 import { test, expect, PREVIEW_URL } from './fixtures';
 
 // Testbeiträge (tests/fixtures/content), neueste zuerst; mehrere haben ein eigenes Datum.
-const NEWEST = 'entradas/2026-12-03-gps-y-heic/';
-const SECOND = 'entradas/2026-12-02-veinte-fotos/';
-const MIDDLE = 'entradas/2026-11-30-solo-aleman/';
-const OLDEST = 'entradas/2026-11-23-entrada-de-ejemplo/';
-const AFTER_OLDEST = 'entradas/2026-11-24-titulo-muy-largo/';
+const NEWEST = 'entradas/20261203-gps-y-heic/';
+const SECOND = 'entradas/20261202-veinte-fotos/';
+const MIDDLE = 'entradas/20261130-solo-aleman/';
+const OLDEST = 'entradas/20261123-entrada-de-ejemplo/';
+const AFTER_OLDEST = 'entradas/20261124-titulo-muy-largo/';
 
 const prevLink = (page: import('@playwright/test').Page) =>
   page.getByRole('navigation', { name: 'Weitere Beiträge' }).getByRole('link', {
@@ -50,7 +50,7 @@ test('Mittlerer Beitrag: beide Knöpfe, „Alle Beiträge“ bleibt darunter', a
   const vw = page.viewportSize()!.width;
   expect(n!.x + n!.width).toBeLessThanOrEqual(vw);
   await next.click();
-  await expect(page).toHaveURL(/entradas\/2026-12-01-solo-espanol\/$/);
+  await expect(page).toHaveURL(/entradas\/20261201-solo-espanol\/$/);
 });
 
 test('Echte Beiträge: neuester hat keinen „Nächster Beitrag“', async ({ page }) => {

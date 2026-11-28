@@ -9,10 +9,10 @@ const PAGES = [
   { name: 'Datenschutz', url: './datenschutz/' },
   { name: 'Lizenzhinweise', url: './lizenzhinweise/' },
   { name: 'Beitragsseite', url: latestRealPost().url },
-  { name: 'Beitrag nur Deutsch', url: PREVIEW_URL + 'entradas/2026-11-30-solo-aleman/' },
-  { name: 'Beitrag mit 20 Fotos und Video', url: PREVIEW_URL + 'entradas/2026-12-03-gps-y-heic/' },
-  { name: 'Beitrag 20 Fotos', url: PREVIEW_URL + 'entradas/2026-12-02-veinte-fotos/' },
-  { name: 'Beitrag langer Titel', url: PREVIEW_URL + 'entradas/2026-11-24-titulo-muy-largo/' },
+  { name: 'Beitrag nur Deutsch', url: PREVIEW_URL + 'entradas/20261130-solo-aleman/' },
+  { name: 'Beitrag mit 20 Fotos und Video', url: PREVIEW_URL + 'entradas/20261203-gps-y-heic/' },
+  { name: 'Beitrag 20 Fotos', url: PREVIEW_URL + 'entradas/20261202-veinte-fotos/' },
+  { name: 'Beitrag langer Titel', url: PREVIEW_URL + 'entradas/20261124-titulo-muy-largo/' },
 ];
 
 for (const p of PAGES) {

@@ -138,8 +138,8 @@ export function validatePost(
 ): { post?: Post; errors: string[] } {
   const errors: string[] = [];
   const at = (msg: string) => errors.push(`${slug}: ${msg}`);
-  if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
-    at('Ordnername muss JJJJ-MM-TT-slug sein (klein, Bindestriche)');
+  if (!/^\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+    at('Ordnername muss JJJJMMTT-slug sein (klein, Bindestriche)');
   if (typeof data.title !== 'string' || !data.title.trim()) at('title fehlt');
   if (data.titleDe !== undefined && (typeof data.titleDe !== 'string' || !data.titleDe.trim()))
     at('titleDe muss Text sein');

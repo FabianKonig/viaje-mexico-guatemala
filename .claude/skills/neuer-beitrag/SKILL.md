@@ -14,7 +14,7 @@ Der Autor steuert vom Handy: Rückmeldungen kurz, am Ende nennen, was fertig ist
 
 ## Ablauf
 
-1. **Branch** `post/<JJJJ-MM-TT-slug>` von aktuellem `main`. Der Slug ist der Name des Drive-Unterordners.
+1. **Branch** `post/<JJJJMMTT-slug>` von aktuellem `main`. Der Slug ist der Name des Drive-Unterordners.
 2. **Drive-Unterordner lesen** (Konnektor `mcp__Google_Drive__*`, vorher per ToolSearch laden): Ordner
    `reiseblog-viaje-mexico-guatemala`, Unterordner = Beitrag. Doc als Text, Fotos und Videos
    herunterladen. **Über 10 MB:** nur über eine Kopie (`copy_file`, `share_file`, `curl`, dann

@@ -1,7 +1,7 @@
 import { test, expect, expectNoProblems, PREVIEW_URL } from './fixtures';
 
-const EXAMPLE = PREVIEW_URL + 'entradas/2026-11-23-entrada-de-ejemplo/';
-const TWENTY = PREVIEW_URL + 'entradas/2026-12-02-veinte-fotos/';
+const EXAMPLE = PREVIEW_URL + 'entradas/20261123-entrada-de-ejemplo/';
+const TWENTY = PREVIEW_URL + 'entradas/20261202-veinte-fotos/';
 
 test('Galerie: Vorschaubilder mit Lazy Loading, festen Maßen und Alt-Text', async ({
   page,
@@ -113,7 +113,7 @@ test('Beitragskarte zeigt Foto und Fotoanzahl', async ({ page }) => {
 });
 
 test('Beitrag ohne Fotos hat keine Galerie', async ({ page }) => {
-  await page.goto(PREVIEW_URL + 'entradas/2026-11-26-sin-lugar/');
+  await page.goto(PREVIEW_URL + 'entradas/20261126-sin-lugar/');
   await expect(page.locator('.gallery')).toHaveCount(0);
 });
 
@@ -121,7 +121,7 @@ test('veröffentlichte Fotos (auch aus GPS- und HEIC-Originalen) haben kein XMP,
   page,
   request,
 }) => {
-  await page.goto(PREVIEW_URL + 'entradas/2026-12-03-gps-y-heic/');
+  await page.goto(PREVIEW_URL + 'entradas/20261203-gps-y-heic/');
   const links = await page
     .locator('.gallery__link')
     .evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
@@ -385,7 +385,7 @@ test.describe('ohne JavaScript', () => {
 });
 
 test.describe('Videos (Clips)', () => {
-  const URL = PREVIEW_URL + 'entradas/2026-12-03-gps-y-heic/';
+  const URL = PREVIEW_URL + 'entradas/20261203-gps-y-heic/';
 
   test('Vorschaukachel mit Laufzeit; Video erst nach dem Antippen, im Fenster, mit Ton', async ({
     page,
@@ -524,7 +524,7 @@ test.describe('Mehr anzeigen bei Fotos und Videos', () => {
 
   test('Kein Knopf, wenn nichts verborgen wäre', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(PREVIEW_URL + 'entradas/2026-12-03-gps-y-heic/'); // 3 Fotos, 1 Video
+    await page.goto(PREVIEW_URL + 'entradas/20261203-gps-y-heic/'); // 3 Fotos, 1 Video
     await expect(page.locator('[data-more-btn]:visible')).toHaveCount(0);
   });
 
@@ -539,7 +539,7 @@ test.describe('Mehr anzeigen bei Fotos und Videos', () => {
 });
 
 test.describe('Bewegtfoto in der Galerie', () => {
-  const URL = PREVIEW_URL + 'entradas/2026-12-03-gps-y-heic/';
+  const URL = PREVIEW_URL + 'entradas/20261203-gps-y-heic/';
   // Nur echte Antworten zählen (WebKit meldet Scheinanfragen ohne Status, siehe Clip-Test oben).
   const isMotion = (u: string) => /-motion\.mp4(\?|$)/.test(u);
 

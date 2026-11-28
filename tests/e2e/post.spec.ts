@@ -107,7 +107,7 @@ test('Original links, Übersetzung rechts am Computer; untereinander am Handy', 
 test('Leerzeilen im Original ergeben nur einen kleinen Absatzabstand (Text bleibt byte-gleich)', async ({
   page,
 }) => {
-  await page.goto(PREVIEW_URL + 'entradas/2026-11-28-leerzeilen/');
+  await page.goto(PREVIEW_URL + 'entradas/20261128-leerzeilen/');
   const gaps = page.locator('[data-original] .para-gap');
   expect(await gaps.count()).toBeGreaterThanOrEqual(2);
   const lineHeight = await page
@@ -123,7 +123,7 @@ test('Leerzeilen im Original ergeben nur einen kleinen Absatzabstand (Text bleib
   const total = (await page.locator('[data-original]').boundingBox())!.height;
   expect(total).toBeLessThan(4 * lineHeight + 2 * lineHeight * 0.6 + 4);
   const expected = fs.readFileSync(
-    path.join('tests', 'fixtures', 'content', 'posts', '2026-11-28-leerzeilen', 'original.md'),
+    path.join('tests', 'fixtures', 'content', 'posts', '20261128-leerzeilen', 'original.md'),
     'utf8',
   );
   expect(await page.locator('[data-original]').evaluate((el) => el.textContent)).toBe(
@@ -131,7 +131,7 @@ test('Leerzeilen im Original ergeben nur einen kleinen Absatzabstand (Text bleib
   );
 });
 
-const LONG = PREVIEW_URL + 'entradas/2026-11-25-texto-largo/';
+const LONG = PREVIEW_URL + 'entradas/20261125-texto-largo/';
 
 test('Handy: lange Texte gekürzt, Original und Übersetzung klappen einzeln auf', async ({
   page,
@@ -220,7 +220,7 @@ test('Computer: gekürzt wird nur, wenn beide Texte lang sind', async ({ page })
 });
 
 test('Kurze Texte haben keinen „Weiterlesen“-Knopf', async ({ page }) => {
-  await page.goto(PREVIEW_URL + 'entradas/2026-11-23-entrada-de-ejemplo/');
+  await page.goto(PREVIEW_URL + 'entradas/20261123-entrada-de-ejemplo/');
   await expect(page.locator('[data-more]:visible')).toHaveCount(0);
   await expect(page.locator('[data-clamp][data-state="collapsed"]')).toHaveCount(0);
 });
@@ -242,7 +242,7 @@ test('Sonderzeichen werden als Text angezeigt, nicht als HTML', async ({ page })
     dialogs.push(d.message());
     void d.dismiss();
   });
-  await page.goto(PREVIEW_URL + 'entradas/2026-11-27-caracteres/');
+  await page.goto(PREVIEW_URL + 'entradas/20261127-caracteres/');
   await expect(page.locator('[data-original] b')).toHaveCount(0);
   await expect(page.locator('[data-original] script')).toHaveCount(0);
   await expect(page.locator('[data-original]')).toContainText('<b>no negrita</b>');

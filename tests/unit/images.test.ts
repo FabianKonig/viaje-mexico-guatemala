@@ -144,7 +144,7 @@ describe('Bild-Pipeline', () => {
 
   it('processAll: nur Fotos aus dem Frontmatter, ohne Metadaten, Manifest mit Maßen', async () => {
     const content = tmp('content-');
-    const post = path.join(content, 'posts', '2026-11-24-test');
+    const post = path.join(content, 'posts', '20261124-test');
     fs.mkdirSync(path.join(post, 'photos'), { recursive: true });
     fs.writeFileSync(path.join(post, 'photos', 'a.jpg'), await gpsJpeg(2000, 1500));
     fs.copyFileSync('tests/fixtures/images/test-gps.heic', path.join(post, 'photos', 'b.heic'));
@@ -164,14 +164,14 @@ describe('Bild-Pipeline', () => {
       log: () => {},
     });
     expect(Object.keys(manifest.photos).sort()).toEqual([
-      '2026-11-24-test/a.jpg',
-      '2026-11-24-test/b.heic',
+      '20261124-test/a.jpg',
+      '20261124-test/b.heic',
     ]);
-    const a = manifest.photos['2026-11-24-test/a.jpg'];
+    const a = manifest.photos['20261124-test/a.jpg'];
     expect(a.og).toMatch(/\.jpg$/);
     expect(Math.max(a.width, a.height)).toBeLessThanOrEqual(LARGE);
     expect(manifest.profile).not.toBeNull();
-    const files = fs.readdirSync(path.join(out, '2026-11-24-test'));
+    const files = fs.readdirSync(path.join(out, '20261124-test'));
     expect(files.some((f) => f.includes('nicht-verwendet'))).toBe(false);
     expect(files.some((f) => /\.(heic|jpe?g)$/.test(f) && !f.endsWith('-og.jpg'))).toBe(false);
     await expect(verifyDir(out)).resolves.toBeGreaterThan(0);
@@ -184,8 +184,8 @@ describe('Titelbild (cover)', () => {
   it('OG-Bild nur für das cover, sonst für das erste Foto', async () => {
     const content = tmp('content-');
     for (const [slug, cover] of [
-      ['2026-11-24-mit', 'cover: b.jpg\n'],
-      ['2026-11-25-ohne', ''],
+      ['20261124-mit', 'cover: b.jpg\n'],
+      ['20261125-ohne', ''],
     ]) {
       const post = path.join(content, 'posts', slug);
       fs.mkdirSync(path.join(post, 'photos'), { recursive: true });
@@ -205,15 +205,15 @@ describe('Titelbild (cover)', () => {
       log: () => {},
     });
     const og = (k: string) => Boolean(m.photos[k].og);
-    expect([og('2026-11-24-mit/a.jpg'), og('2026-11-24-mit/b.jpg')]).toEqual([false, true]);
-    expect([og('2026-11-25-ohne/a.jpg'), og('2026-11-25-ohne/b.jpg')]).toEqual([true, false]);
+    expect([og('20261124-mit/a.jpg'), og('20261124-mit/b.jpg')]).toEqual([false, true]);
+    expect([og('20261125-ohne/a.jpg'), og('20261125-ohne/b.jpg')]).toEqual([true, false]);
   });
 });
 
 describe('Gezeichnetes Titelbild (coverGenerated)', () => {
   it('bekommt das OG-Bild, steht unter covers und nimmt kein Foto als Titelbild', async () => {
     const content = tmp('content-');
-    const post = path.join(content, 'posts', '2026-11-24-gemalt');
+    const post = path.join(content, 'posts', '20261124-gemalt');
     fs.mkdirSync(path.join(post, 'photos'), { recursive: true });
     fs.writeFileSync(path.join(post, 'photos', 'a.jpg'), await gpsJpeg(900, 700));
     fs.writeFileSync(path.join(post, 'cover.jpg'), await gpsJpeg(1600, 1200));
@@ -229,12 +229,12 @@ describe('Gezeichnetes Titelbild (coverGenerated)', () => {
       manifestFile: path.join(cache, 'm.json'),
       log: () => {},
     });
-    expect(m.covers['2026-11-24-gemalt'].og).toMatch(/-og\.jpg$/);
-    expect(m.covers['2026-11-24-gemalt'].thumb400).toMatch(/-400\.webp$/);
+    expect(m.covers['20261124-gemalt'].og).toMatch(/-og\.jpg$/);
+    expect(m.covers['20261124-gemalt'].thumb400).toMatch(/-400\.webp$/);
     // das erste Foto bleibt ein normales Galeriefoto ohne OG-Bild
-    expect(m.photos['2026-11-24-gemalt/a.jpg'].og).toBeUndefined();
+    expect(m.photos['20261124-gemalt/a.jpg'].og).toBeUndefined();
     // das Titelbild steht nicht in der Galerie
-    expect(Object.keys(m.photos)).toEqual(['2026-11-24-gemalt/a.jpg']);
+    expect(Object.keys(m.photos)).toEqual(['20261124-gemalt/a.jpg']);
   });
 });
 
@@ -249,7 +249,7 @@ describe('Videos im Bildskript', () => {
   const setup = async (video: Buffer) => {
     const content = tmp('content-');
     const out = tmp('out-');
-    const dir = path.join(content, 'posts', '2026-11-25-a');
+    const dir = path.join(content, 'posts', '20261125-a');
     fs.mkdirSync(path.join(dir, 'clips'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'clips', '01.mp4'), video);
     await sharp({ create: { width: 8, height: 8, channels: 3, background: '#c4552d' } })
@@ -271,9 +271,9 @@ describe('Videos im Bildskript', () => {
       manifestFile: path.join(out, 'm.json'),
       log: () => undefined,
     });
-    const c = manifest.clips['2026-11-25-a/01.mp4'];
-    expect(c.src).toMatch(/^media\/2026-11-25-a\/01-[0-9a-f]{10}\.mp4$/);
-    expect(c.poster).toMatch(/^media\/2026-11-25-a\/01-[0-9a-f]{10}-poster\.jpg$/);
+    const c = manifest.clips['20261125-a/01.mp4'];
+    expect(c.src).toMatch(/^media\/20261125-a\/01-[0-9a-f]{10}\.mp4$/);
+    expect(c.poster).toMatch(/^media\/20261125-a\/01-[0-9a-f]{10}-poster\.jpg$/);
     expect(fs.existsSync(path.join(out, c.src))).toBe(true);
   });
 
@@ -304,7 +304,7 @@ describe('Bewegtfoto im Bildskript', () => {
     const mk = async (extra: Buffer) => {
       const content = tmp('content-');
       const out = tmp('out-');
-      const dir = path.join(content, 'posts', '2026-11-25-a');
+      const dir = path.join(content, 'posts', '20261125-a');
       fs.mkdirSync(path.join(dir, 'photos'), { recursive: true });
       await sharp({ create: { width: 40, height: 30, channels: 3, background: '#fff' } })
         .jpeg()
@@ -332,8 +332,8 @@ describe('Bewegtfoto im Bildskript', () => {
         });
     };
     const manifest = await (await mk(Buffer.alloc(0)))();
-    const m = manifest.photos['2026-11-25-a/01.jpg'];
-    expect(m.motion).toMatch(/^media\/2026-11-25-a\/01-[0-9a-f]{10}-motion\.mp4$/);
+    const m = manifest.photos['20261125-a/01.jpg'];
+    expect(m.motion).toMatch(/^media\/20261125-a\/01-[0-9a-f]{10}-motion\.mp4$/);
     await expect((await mk(Buffer.from('+48.1351+011.5820/', 'latin1')))()).rejects.toThrow(/GPS/);
   });
 });
