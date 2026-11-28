@@ -65,7 +65,7 @@ content/
   places.yaml                 Ortsliste (Karte), Reihenfolge = Reiseverlauf
   profile.jpg                 (optional) Profilfoto, sonst Platzhalter
   posts/
-    2026-11-23-hola-mexico/   ein Beitrag = ein Ordner
+    20261123-hola-mexico/   ein Beitrag = ein Ordner
       index.md                Frontmatter (Titel, Datum, Ort, Fotos, Übersetzung)
       original.md             Originaltext, byte-genau wie geschrieben
       photos/                 Fotos des Beitrags (bis 60), vom Import verkleinert (JPEG, max. 1600 px)
@@ -120,7 +120,7 @@ beschrieben, getestet und dokumentiert.
 
 ### 6.1 Beiträge
 
-Ein Beitrag ist ein Ordner `content/posts/JJJJ-MM-TT-slug/` mit `index.md` (nur Frontmatter),
+Ein Beitrag ist ein Ordner `content/posts/JJJJMMTT-slug/` mit `index.md` (nur Frontmatter),
 `original.md` (Originaltext) und optional `photos/`. Format und Beispiel: [AGENTS.md › Beitragsformat](AGENTS.md#beitragsformat).
 
 | Feld | Pflicht | Bedeutung |
@@ -138,7 +138,7 @@ Ein Beitrag ist ein Ordner `content/posts/JJJJ-MM-TT-slug/` mit `index.md` (nur 
 
 Regeln (geprüft in `src/lib/content.ts` und `src/lib/translation.ts`, Build bricht bei Fehlern ab):
 
-- Ordnername `JJJJ-MM-TT-slug` (Kleinbuchstaben, Ziffern, Bindestriche).
+- Ordnername `JJJJMMTT-slug` (Kleinbuchstaben, Ziffern, Bindestriche).
 - `original.md` wird byte-genau übernommen. Der Hash muss stimmen.
 - Die Segmente decken das Original lückenlos und in Reihenfolge ab, dazwischen nur Leerraum.
 - Leerzeile im Original = neuer Absatz in der Übersetzung. Zeilenumbrüche und Leerraum zwischen
@@ -146,7 +146,7 @@ Regeln (geprüft in `src/lib/content.ts` und `src/lib/translation.ts`, Build bri
 - Gibt es kein `es`-Segment, entfällt die Übersetzungskachel und der Schalter.
 - Sortierung: neueste zuerst (Datum, dann Ordnername absteigend).
 - **Mehrere Beiträge pro Tag** sind erlaubt (keine Obergrenze): gleiches Datum, verschiedener Slug, z. B.
-  `2026-11-27-1-morgens` und `2026-11-27-2-abends`. Bei gleichem Datum entscheidet nur der Slug (absteigend,
+  `20261127-1-morgens` und `20261127-2-abends`. Bei gleichem Datum entscheidet nur der Slug (absteigend,
   also steht der alphabetisch spätere oben), nie eine Uhrzeit. Soll die Reihenfolge stimmen, dem Slug eine
   Zahl voranstellen. Alle Beiträge eines Tages zeigen denselben Reisetag.
 

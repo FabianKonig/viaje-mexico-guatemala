@@ -58,7 +58,7 @@ describe('Skill neuer-beitrag', () => {
     const spec = fs.readFileSync('SPEC.md', 'utf8');
     for (const text of [agents, spec, skill]) {
       expect(text).toContain('Lernhilfe-Übersicht');
-      expect(text).toMatch(/Lernhilfe-<(JJJJ-MM-TT-)?(slug|ordner)>/);
+      expect(text).toMatch(/Lernhilfe-<(JJJJMMTT-)?(slug|ordner)>/);
     }
     // Kategorien für die Übersicht stehen fest in AGENTS.md
     for (const term of ['Akzente und Schreibung', '`ser`/`estar`', 'Verbformen und Zeiten'])

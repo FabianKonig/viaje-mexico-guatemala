@@ -86,7 +86,7 @@ describe('Videohilfen (ohne ffmpeg)', () => {
 describe.skipIf(!ffmpeg)('Import (mit ffmpeg)', () => {
   it('Video: 720p, ohne Standort, mit Ton, Standbild; Foto: 1600 px mit Standort', async () => {
     const source = tmp('quelle-');
-    const postDir = path.join(tmp('post-'), '2026-11-25-test');
+    const postDir = path.join(tmp('post-'), '20261125-test');
     makeVideo(path.join(source, 'b-video.mp4'));
     await sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#c4552d' } })
       .jpeg()
@@ -132,7 +132,7 @@ describe.skipIf(!ffmpeg)('Import (mit ffmpeg)', () => {
 
   it('Hochformat bleibt Hochformat, Video ohne Ton geht auch', async () => {
     const source = tmp('quelle-');
-    const postDir = path.join(tmp('post-'), '2026-11-25-test');
+    const postDir = path.join(tmp('post-'), '20261125-test');
     execFileSync(
       'ffmpeg',
       [
@@ -154,7 +154,7 @@ describe.skipIf(!ffmpeg)('Import (mit ffmpeg)', () => {
 
   it('nummeriert fortlaufend weiter und überspringt zu lange Videos nicht still', async () => {
     const source = tmp('quelle-');
-    const postDir = path.join(tmp('post-'), '2026-11-25-test');
+    const postDir = path.join(tmp('post-'), '20261125-test');
     fs.mkdirSync(path.join(postDir, 'photos'), { recursive: true });
     fs.writeFileSync(path.join(postDir, 'photos', '07.jpg'), 'x');
     await sharp({ create: { width: 100, height: 100, channels: 3, background: '#fff' } })
@@ -246,7 +246,7 @@ describe('Bewegtfotos (Motion Photo)', () => {
     'Import legt Standbild und stumme Schleife nebeneinander ab, die Schleife ohne Standort',
     async () => {
       const source = tmp('quelle-');
-      const postDir = path.join(tmp('post-'), '2026-11-25-test');
+      const postDir = path.join(tmp('post-'), '20261125-test');
       const { mp4 } = await motionPhoto(
         path.join(source, 'PXL_1.MP.jpg'),
         path.join(tmp('v-'), 'v.mp4'),
@@ -268,7 +268,7 @@ describe('Bewegtfotos (Motion Photo)', () => {
 
   it.skipIf(!ffmpeg)('ein normales Foto bekommt keine Schleife', async () => {
     const source = tmp('quelle-');
-    const postDir = path.join(tmp('post-'), '2026-11-25-test');
+    const postDir = path.join(tmp('post-'), '20261125-test');
     await sharp({ create: { width: 100, height: 100, channels: 3, background: '#fff' } })
       .jpeg()
       .toFile(path.join(source, 'normal.jpg'));

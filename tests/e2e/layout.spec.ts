@@ -49,8 +49,8 @@ for (const width of WIDTHS) {
       latestRealPost().url,
       './datenschutz/',
       './lizenzhinweise/',
-      PREVIEW_URL + 'entradas/2026-11-24-titulo-muy-largo/',
-      PREVIEW_URL + 'entradas/2026-11-25-texto-largo/',
+      PREVIEW_URL + 'entradas/20261124-titulo-muy-largo/',
+      PREVIEW_URL + 'entradas/20261125-texto-largo/',
     ]) {
       await page.goto(url);
       await checkLayout(page, width);
@@ -78,7 +78,7 @@ test('vergrößerte Systemschrift (24px Grundschrift): kein Überlauf', async ({
 });
 
 for (const [name, path, titleSel] of [
-  ['Beitragsseite', 'entradas/2026-12-02-veinte-fotos/', '.post__title'],
+  ['Beitragsseite', 'entradas/20261202-veinte-fotos/', '.post__title'],
   ['Startseite', '', '#entradas-titel'],
 ] as const) {
   for (const width of [390, 1280]) {
@@ -111,7 +111,7 @@ for (const [name, path, titleSel] of [
 test('Beitragsseite: Tag und Datum stehen am Handy in einer eigenen Zeile, am Computer neben dem Ort', async ({
   page,
 }) => {
-  const url = PREVIEW_URL + 'entradas/2026-12-02-veinte-fotos/';
+  const url = PREVIEW_URL + 'entradas/20261202-veinte-fotos/';
   const tops = () =>
     page.evaluate(() => {
       const top = (s: string) => document.querySelector(s)!.getBoundingClientRect().top;

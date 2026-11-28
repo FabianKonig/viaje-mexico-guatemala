@@ -3,7 +3,7 @@
  * Import von Handy-Fotos und -Videos in einen Beitrag (siehe scripts/lib/import.mjs).
  *
  * Aufruf:  node scripts/import-media.mjs <quellordner> <beitrags-slug>
- *   z. B.  node scripts/import-media.mjs ~/Downloads/Reise-Inbox/2026-11-25-teotihuacan 2026-11-25-teotihuacan
+ *   z. B.  node scripts/import-media.mjs ~/Downloads/Reise-Inbox/20261125-teotihuacan 20261125-teotihuacan
  *
  * Braucht ffmpeg und ffprobe (nur für Videos): sudo apt-get install -y ffmpeg
  * Schreibt nach content/posts/<slug>/photos und /clips und druckt einen Frontmatter-Vorschlag.
@@ -28,11 +28,11 @@ if (process.argv[2] === '--times') {
 }
 const [, , source, slug] = process.argv;
 if (!source || !slug) {
-  console.error('Aufruf: node scripts/import-media.mjs <quellordner> <JJJJ-MM-TT-slug>');
+  console.error('Aufruf: node scripts/import-media.mjs <quellordner> <JJJJMMTT-slug>');
   process.exit(2);
 }
-if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-  console.error('Der Beitrags-Slug muss JJJJ-MM-TT-slug sein (klein, Bindestriche).');
+if (!/^\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+  console.error('Der Beitrags-Slug muss JJJJMMTT-slug sein (klein, Bindestriche).');
   process.exit(2);
 }
 if (!hasFfmpeg()) {

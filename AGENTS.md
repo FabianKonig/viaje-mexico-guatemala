@@ -34,7 +34,7 @@ stillen Annahmen treffen.
 
 ## Arbeitsweise (immer)
 
-1. Pro Aufgabe ein Feature-Branch von `main` (z. B. `post/2026-11-25-teotihuacan`, `feat/...`, `fix/...`).
+1. Pro Aufgabe ein Feature-Branch von `main` (z. B. `post/20261125-teotihuacan`, `feat/...`, `fix/...`).
 2. Code, Tests **und** Dokumente (SPEC.md, AGENTS.md, TODO.md, README.md) im selben Pull-Request
    aktualisieren. **Spezifikation und Code müssen immer übereinstimmen.**
 3. Lokal nur so viel testen, wie die Änderung verlangt (Tabelle unten), Aussehen per Screenshot
@@ -88,7 +88,7 @@ Der volle lokale Lauf ist nur eine zweite Absicherung und kostet Zeit. Darum nac
 ```
 content/places.yaml              Ortsliste für die Karte
 content/profile.jpg              Profilfoto (optional)
-content/posts/<JJJJ-MM-TT-slug>/
+content/posts/<JJJJMMTT-slug>/
   index.md                       Frontmatter (Titel, Datum, Ort, Fotos, Übersetzung)
   original.md                    Originaltext, byte-genau
   cover.jpg, cover.svg           optional: selbst gezeichnetes Titelbild und seine Zeichnung (Quelle)
@@ -103,7 +103,7 @@ public/                          Schriften, Icons, CNAME, robots.txt
 
 ## Beitragsformat
 
-`content/posts/2026-11-23-hola-mexico/original.md`, der Text **genau so, wie der Autor ihn geschickt
+`content/posts/20261123-hola-mexico/original.md`, der Text **genau so, wie der Autor ihn geschickt
 hat** (keine Änderung, auch kein Zeilenende anpassen):
 
 ```text
@@ -114,7 +114,7 @@ Das Essen ist der Wahnsinn, ich habe schon fünf Tacos gegessen.
 Mañana voy a visitar el centro.
 ```
 
-`content/posts/2026-11-23-hola-mexico/index.md`:
+`content/posts/20261123-hola-mexico/index.md`:
 
 ```yaml
 ---
@@ -163,14 +163,14 @@ Hash berechnen: `node scripts/hash-original.mjs content/posts/<ordner>/original.
 
 ## Ablauf: neuen Beitrag anlegen
 
-1. **Branch** `post/<JJJJ-MM-TT-slug>` von aktuellem `main` anlegen. (Der frühere Beispielbeitrag ist
+1. **Branch** `post/<JJJJMMTT-slug>` von aktuellem `main` anlegen. (Der frühere Beispielbeitrag ist
    weg; er liegt nur noch als Testinhalt in `tests/fixtures/content/`. Die E2E-Tests dürfen sich nicht auf
    einen bestimmten echten Beitrag festlegen: sie nehmen `latestRealPost()` aus `tests/e2e/fixtures.ts`.)
-2. **Ordner** `content/posts/<JJJJ-MM-TT-slug>/` anlegen (Datum des Beitrags, kurzer Slug ohne
+2. **Ordner** `content/posts/<JJJJMMTT-slug>/` anlegen (Datum des Beitrags, kurzer Slug ohne
    Sonderzeichen).
    Mehrere Beiträge am selben Tag sind erlaubt: gleiches Datum, verschiedener Slug. Die Reihenfolge
    bei gleichem Datum bestimmt der Slug absteigend (alphabetisch Späteres steht oben); wünscht der Autor
-   eine feste Reihenfolge, eine Zahl voranstellen (`2026-11-27-1-morgens`, `2026-11-27-2-abends`).
+   eine feste Reihenfolge, eine Zahl voranstellen (`20261127-1-morgens`, `20261127-2-abends`).
 3. **Originaltext übernehmen:** Text des Autors unverändert in `original.md` schreiben, Zeichen für
    Zeichen. Nichts korrigieren, nicht glätten, keine Akzente ergänzen, keine Leerzeichen ändern.
 4. **Sprachen erkennen und übersetzen:** spanische Passagen als `lang: es` mit natürlicher,
@@ -181,7 +181,7 @@ Hash berechnen: `node scripts/hash-original.mjs content/posts/<ordner>/original.
 6. **Fotos und Videos importieren:** Die Handy-Originale (Google Drive, Link oder Anhang; Quelle
    siehe „Medien holen“ unten) in einen Ordner **außerhalb von `content/`** legen (z. B. im
    Scratchpad oder `_originals/`) und dann
-   `node scripts/import-media.mjs <quellordner> <JJJJ-MM-TT-slug>` ausführen. Das Skript verkleinert
+   `node scripts/import-media.mjs <quellordner> <JJJJMMTT-slug>` ausführen. Das Skript verkleinert
    und entfernt Metadaten (nur die erlaubten Angaben bleiben, auch der Standort der Fotos), schreibt `photos/NN.jpg` bzw. `clips/NN.mp4` + `NN.jpg` und druckt
    einen Frontmatter-Vorschlag. **Originale nie einchecken, nie ohne den Import in `photos/` oder
    `clips/` legen.** Dann `photos:` und `clips:` in `index.md` eintragen, mit den **neutralen
@@ -309,7 +309,7 @@ neu aufbauen.
 
 **Wo und wie:**
 
-- **Je Beitrag:** Google Doc `Lernhilfe-<JJJJ-MM-TT-slug>` im Drive-Unterordner des Beitrags (neben dem
+- **Je Beitrag:** Google Doc `Lernhilfe-<JJJJMMTT-slug>` im Drive-Unterordner des Beitrags (neben dem
   Text-Doc). Nicht freigeben (gehört dem Autor). Ablauf (am 24.11.2026 mit Beitrag 1 geprüft):
   1. Den Inhalt als HTML-Datei im Scratchpad schreiben (`<h1>`, `<h2>`, `<h3>`, `<p>`, `<ul>`,
      `<table border="1">`, `<b>`, `<i>`), nicht in den Chat tippen.
@@ -419,9 +419,9 @@ Beitrag), Verlauf der Beiträge (Datum, Link zur Lern-Datei).
 ## Medien holen (Quelle der Originale)
 
 Die Originale liegen im Google Drive des Autors: Ordner `reiseblog-viaje-mexico-guatemala`
-(ID `1Qu7wqLXW14XaZgrblZB4PZW2PaHg5b3M`), darin **ein Unterordner je Beitrag** `JJJJ-MM-TT-slug` mit
+(ID `1Qu7wqLXW14XaZgrblZB4PZW2PaHg5b3M`), darin **ein Unterordner je Beitrag** `JJJJMMTT-slug` mit
 einem Google Doc (Text, Hinweis auf das Titelbild), den Fotos, Videos und Bewegtfotos (`*.MP.jpg`).
-Der Autor meldet nur: „Neuer Beitrag `JJJJ-MM-TT-slug`“. Zugriff über den Drive-Konnektor
+Der Autor meldet nur: „Neuer Beitrag `JJJJMMTT-slug`“. Zugriff über den Drive-Konnektor
 (`mcp__Google_Drive__*`, per ToolSearch laden). Ist ein Anhang im Chat, hat er Vorrang (liegt schon
 im Arbeitsordner).
 
