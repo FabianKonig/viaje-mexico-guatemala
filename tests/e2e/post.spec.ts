@@ -33,12 +33,16 @@ for (const post of ALL) {
     const shown = await page.locator('[data-original]').evaluate((el) => el.textContent);
     // Der Browser normalisiert beim Einlesen des HTML Zeilenenden (CRLF → LF).
     expect(shown).toBe(post.original.replace(/\r\n?/g, '\n'));
-    // Etikett
-    await expect(page.getByText('Mi español, sin corregir')).toBeVisible();
-
     const hasSpanish = post.segments.some((s) => s.lang === 'es');
     const translation = page.locator('[data-translation]');
-    if (!hasSpanish) {
+    if (hasSpanish) {
+      // Etikett und Überschrift der Original-Kachel
+      await expect(page.getByText('Mi español, sin corregir')).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Original' })).toBeVisible();
+    } else {
+      // rein deutsch: nur eine Kachel, ohne Etikett, Überschrift und Übersetzung
+      await expect(page.getByText('Mi español, sin corregir')).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 2, name: 'Original' })).toHaveCount(0);
       await expect(translation).toHaveCount(0);
       await expect(page.getByRole('button', { name: /Übersetzung/ })).toHaveCount(0);
       return;
