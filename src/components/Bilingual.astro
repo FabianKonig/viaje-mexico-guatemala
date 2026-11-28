@@ -1,6 +1,7 @@
 ---
 /**
  * Original (byte-genau) und Übersetzung nebeneinander, am Handy untereinander.
+ * Rein deutsche Beiträge (ohne spanische Passage): nur eine Kachel ohne Überschrift und Etikett.
  * Ohne JavaScript sind beide sichtbar; der Schalter erscheint erst mit JavaScript.
  * Lange Texte werden mit JavaScript je Kachel auf 10 Zeilen gekürzt („Weiterlesen“), der
  * ganze Text bleibt im DOM (Original byte-genau, durchsuchbar, vorlesbar).
@@ -54,15 +55,17 @@ const id = `uebersetzung-${post.slug}`;
     </button>
   )}
   <div class:list={['tiles', { 'tiles--single': !showTranslation }]}>
-    <section class="tile card" aria-labelledby={`${id}-orig`}>
-      <header class="tile__head">
-        <h2 id={`${id}-orig`} class="tile__title">
-          Original
-        </h2>
-        <span class="tag tag--sincorregir" lang="es">
-          Mi español, sin corregir
-        </span>
-      </header>
+    <section class="tile card" aria-labelledby={showTranslation ? `${id}-orig` : undefined}>
+      {showTranslation && (
+        <header class="tile__head">
+          <h2 id={`${id}-orig`} class="tile__title">
+            Original
+          </h2>
+          <span class="tag tag--sincorregir" lang="es">
+            Mi español, sin corregir
+          </span>
+        </header>
+      )}
       <div class="clamp" id={`${id}-orig-text`} data-clamp>
         <div
           class="original"
@@ -80,7 +83,7 @@ const id = `uebersetzung-${post.slug}`;
         data-more
       >
         <span data-more-label>Weiterlesen</span>
-        <span class="visually-hidden"> (Original)</span>
+        {showTranslation && <span class="visually-hidden"> (Original)</span>}
       </button>
     </section>
     {showTranslation && (

@@ -292,7 +292,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
     wird neu entschieden.
 - Anordnung: Raster `repeat(auto-fit, minmax(min(100%, 340px), 1fr))`, also nebeneinander (Original
   links) bei genug Platz, sonst untereinander (Handy). Nur Deutsch oder Übersetzung ausgeblendet: eine
-  Kachel in Lesebreite (höchstens 760px). Nur Deutsch: nur die Original-Kachel, kein Schalter.
+  Kachel in Lesebreite (höchstens 760px). Nur Deutsch (keine spanische Passage): nur eine Kachel mit dem Text, ohne Überschrift „Original“, ohne Etikett „Mi español, sin corregir“, ohne Übersetzungskachel und ohne Schalter.
 - **Leerzeilen als kleine Absätze:** Der Google-Doc-Export liefert zwischen Absätzen oft zwei
   Leerzeilen. Sie ergeben im Original nur einen kleinen Absatzabstand (0,6 × `--fs-text`, wie zwischen
   den Absätzen der Übersetzung), egal wie viele Leerzeilen es sind. Die Zeilenumbrüche bleiben im Text
