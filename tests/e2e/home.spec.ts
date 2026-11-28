@@ -41,14 +41,12 @@ test.describe('Startseite', () => {
     expect(isLastBeforeFooter).toBe(true);
   });
 
-  test('Fußbereich mit WhatsApp-Hinweis und Copyright, ohne „Über das Projekt“', async ({
+  test('Fußbereich mit Copyright, ohne WhatsApp-Hinweis und ohne „Über das Projekt“', async ({
     page,
   }) => {
     await page.goto('./');
     const footer = page.locator('footer');
-    await expect(footer).toContainText(
-      'Gefällt dir ein Beitrag? Reagiere in der WhatsApp-Gruppe. Dort verlinke ich jeden neuen Eintrag.',
-    );
+    await expect(footer).not.toContainText('WhatsApp');
     await expect(footer).toContainText(/© 2026–2027 .+\. Alle Rechte vorbehalten\./);
     await expect(page.getByText('Über das Projekt')).toHaveCount(0);
   });

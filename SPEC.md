@@ -9,7 +9,7 @@ Tests (`tests/unit/spec-sync.test.ts`).
 Öffentlicher, zweisprachiger Reiseblog als statische Seite. Der Autor reist vom **23. November 2026
 bis 3. Februar 2027** durch Mexiko und Guatemala und schreibt unregelmäßig Beiträge auf Spanisch
 (Anfängerniveau, teils mit eigenem Deutsch gemischt) mit Fotos. Leser sind vor allem Familie und
-Freunde, viele davon wenig technikaffin. Der Link wird in einer WhatsApp-Gruppe geteilt, es gibt
+Freunde, viele davon wenig technikaffin. Den Link bekommen nur ausgewählte Freunde (keine Gruppe), es gibt
 keine Kommentare.
 
 - Adresse: <https://viaje.fabiankonig.de> (GitHub Pages, eigene Subdomain, HTTPS erzwungen)
@@ -220,8 +220,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
    (über 1200px Inhaltsbreite) sitzt es rechts oben im Inhaltsbereich, bündig mit den Inhalten darunter. Platzhalter bis zum echten Foto:
    `public/profile-placeholder.svg` (Türkis mit Silhouette).
    Darunter die Navigation „Ruta“ (→ `#ruta`) und „Beiträge“ (→ `#entradas`).
-3. **Fußbereich:** WhatsApp-Hinweis („Gefällt dir ein Beitrag? Reagiere in der WhatsApp-Gruppe. Dort
-   verlinke ich jeden neuen Eintrag.“), Copyright-Zeile `© 2026–2027 Fabian König. Alle Rechte
+3. **Fußbereich:** Copyright-Zeile `© 2026–2027 Fabian König. Alle Rechte
    vorbehalten.`, Links zu Impressum, Datenschutz, Lizenzhinweise (PR 8). Kein Link „Über das Projekt“.
 4. Sprunglink „Zum Inhalt springen“ für Tastaturnutzer.
 
@@ -563,7 +562,7 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
 - **Impressum** (`/impressum/`): Angaben nach § 5 DDG und § 18 Abs. 2 MStV aus `src/config.ts`
   (Name, Anschrift, E-Mail wie bei Palabrita), Haftung für Inhalte (§§ 7–10 DDG) und Links. **Datenschutz** (`/datenschutz/`): passend zur Technik (GitHub Pages inkl.
   IP-Adressen und USA/DPF, keine Cookies/Analyse, Service-Worker-Speicher auf dem Gerät, selbst
-  gehostete Schriften, Videos (selbst ausgeliefert, keine Dritten), Link zu Palabrita, WhatsApp, Betroffenenrechte).
+  gehostete Schriften, Videos (selbst ausgeliefert, keine Dritten), Link zu Palabrita, Betroffenenrechte).
   Bei neuer Technik anpassen. Keine Rechtsberatung: vor Veröffentlichung prüfen lassen.
 - **Lizenzhinweise** (`/lizenzhinweise/`): Rechtevorbehalt, Schriften (OFL, Lizenztexte unter
   `/fonts/`), eigene Werke, Übersicht der Werkzeuge (aus `package-lock.json`).
