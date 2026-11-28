@@ -9,7 +9,7 @@ neuen Beitrag hinzuzufügen und die Seite zu pflegen. Die vollständige Spezifik
 Zweisprachiger Reiseblog „Un viaje a México y Guatemala“ (23.11.2026 bis 3.2.2027). Der Autor schreibt
 auf Spanisch (Anfänger, teils gemischt mit eigenem Deutsch). Die Seite zeigt das **Original
 unverändert** und daneben eine **deutsche Übersetzung**. Leser: Familie und Freunde (oft wenig
-technikaffin), Link wird in WhatsApp geteilt. Statische Seite (Astro) auf GitHub Pages unter
+technikaffin), Link geht nur an ausgewählte Freunde. Statische Seite (Astro) auf GitHub Pages unter
 <https://viaje.fabiankonig.de>.
 
 Der Autor steuert vom Handy: **Rückmeldungen kurz halten** und am Ende immer nennen, was fertig ist
