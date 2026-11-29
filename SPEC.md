@@ -35,7 +35,7 @@ keine Kommentare.
 
 Grundsatz: Es werden die jeweils **aktuellen stabilen Versionen** verwendet. Node.js ist die aktuelle
 **LTS-Version**. Abhängigkeiten werden exakt gepinnt (`save-exact`), `npm audit` muss ohne
-Befund (Schwelle „moderate“) durchlaufen, Dependabot schlägt wöchentlich Updates vor. GitHub
+Befund (Schwelle „moderate“) durchlaufen, Dependabot schlägt wöchentlich Updates vor (Stand 29.11.2026 pausiert, solange die Seite offline ist: `open-pull-requests-limit: 0`, siehe TODO.md). GitHub
 Actions sind auf Commit-Hashes gepinnt. Installationsskripte von Paketen sind abgeschaltet
 (`ignore-scripts=true` in `.npmrc`).
 

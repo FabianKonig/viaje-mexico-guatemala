@@ -14,15 +14,65 @@ stehen. Die Subdomain kann niemand übernehmen, solange `fabiankonig.de` bei Git
 - Öffentliche Forks, die es vor der Umstellung gab, bleiben bestehen; zwischengespeicherte Kopien
   (Browser, Suchmaschinen) können noch eine Weile auftauchen.
 
-**Wieder online schalten (von Hand):**
+**Solange die Seite offline ist (von Hand, jetzt):** Diese Dinge laufen sonst von selbst weiter und
+verbrauchen im privaten Repository Actions-Minuten (GitHub Free: 2000 im Monat).
 
-- [ ] Repository wieder auf **Public** stellen (Settings → General → Danger Zone).
-- [ ] Settings → Pages: Source „GitHub Actions“, Custom domain `viaje.fabiankonig.de`, „Enforce
-      HTTPS“ (der Haken kommt erst, wenn das Zertifikat ausgestellt ist, das dauert einige Minuten).
-- [ ] Ruleset `protect-main-branch` prüfen (aktiv, alle Regeln wie oben).
-- [ ] Unter Actions den Lauf „Deploy“ neu starten, danach prüfen, dass er grün ist und
-      https://viaje.fabiankonig.de die Seite zeigt.
-- [ ] Falls der CNAME `viaje` gelöscht wurde: neu anlegen (`viaje` → `fabiankonig.github.io.`).
+- [ ] **Nightly abschalten:** Actions → „Nightly“ → „⋯“ → „Disable workflow“ (täglich 02:23 UTC,
+      voller Browser-Lauf bis 45 Minuten). Im Code nichts ändern.
+- [x] **Dependabot abschalten:** erledigt per Code (`open-pull-requests-limit: 0` in
+      `.github/dependabot.yml`, einen Schalter dafür gibt es in den Einstellungen nicht). Offene
+      Dependabot-Pull-Requests schließen oder liegen lassen, aber nicht mergen.
+- [ ] Optional: Actions → „Deploy“ → „Disable workflow“, damit nach Merges keine roten Läufe
+      entstehen. Wer das tut, muss es beim Wiedereinschalten auch wieder aktivieren (Schritt 4).
+
+**Wieder online schalten (von Hand, in dieser Reihenfolge):**
+
+Wichtig: Mit „Public“ und dem ersten Deploy wird **alles** veröffentlicht, was bis dahin in `main`
+steht (Beiträge, Fotos samt Standort in den Dateien, ganze Git-Historie).
+
+1. **Vorher prüfen**
+   - [ ] Der Inhalt von `main` ist so, wie er online gehen soll (Beiträge, Fotos, Texte). Neue Beiträge
+         aus der Offline-Zeit sind bereits darin.
+   - [ ] Offene Pull-Requests ansehen (auch Dependabot): nichts Halbfertiges, nichts Privates.
+   - [ ] Impressum und Datenschutz sind geprüft (siehe offener Punkt unten), bevor der Link wieder
+         verteilt wird.
+2. **DNS** (beim Domain-Anbieter)
+   - [ ] CNAME `viaje` → `fabiankonig.github.io.` ist vorhanden. Falls gelöscht: neu anlegen.
+   - [ ] TXT-Eintrag `_github-pages-challenge-FabianKonig.fabiankonig.de` ist vorhanden, und die
+         Domain `fabiankonig.de` steht unter https://github.com/settings/pages als „Verified“.
+         Sonst neu verifizieren („Add a domain“, TXT-Eintrag setzen).
+3. **GitHub: Repository**
+   - [ ] Settings → General → Danger Zone → „Change visibility“ → **Public**.
+   - [ ] Settings → General → Pull Requests: nur „Allow squash merging“, „Automatically delete head
+         branches“ an.
+   - [ ] Settings → Rules → Rulesets → `protect-main-branch`: Status **Active**, alle Regeln wie
+         oben (Restrict deletions, Require linear history, Require a pull request, Block force pushes,
+         Require status checks to pass (`Tests`), Require branches to be up to date).
+   - [ ] Settings → Actions → General: Actions sind erlaubt.
+4. **GitHub: Pages und Workflows**
+   - [ ] Settings → Pages: Source **„GitHub Actions“**, Custom domain `viaje.fabiankonig.de`
+         eintragen und speichern (der DNS-Check muss grün werden).
+   - [ ] Settings → Environments → `github-pages`: Deployment branches erlaubt `main`.
+   - [ ] Actions: „Nightly“ wieder aktivieren („Enable workflow“), falls abgeschaltet; ebenso
+         „Deploy“, falls abgeschaltet.
+   - [ ] Dependabot wieder einschalten: in `.github/dependabot.yml` bei `npm` und `github-actions`
+         `open-pull-requests-limit: 0` wieder auf `5` setzen und den Kommentar „pausiert“ entfernen
+         (Pull-Request, oder in einer Sitzung „Dependabot wieder einschalten“ sagen).
+5. **Veröffentlichen**
+   - [ ] Actions → „Deploy“ → „Run workflow“ (Branch `main`). Der Lauf muss **grün** sein.
+   - [ ] Settings → Pages: „Enforce HTTPS“ anhaken, sobald das Zertifikat ausgestellt ist (kann
+         bis zu einer Stunde dauern; vorher ist der Haken ausgegraut).
+   - [ ] Optional: Actions → „Nightly“ → „Run workflow“ einmal starten; er muss grün sein.
+6. **Danach prüfen**
+   - [ ] https://viaje.fabiankonig.de lädt mit gültigem Zertifikat; `http://` leitet auf `https://`.
+   - [ ] Startseite, Karte, ein Beitrag mit Fotos und der Impressum-Link funktionieren am Handy und
+         am Computer.
+   - [ ] `https://viaje.fabiankonig.de/robots.txt` zeigt `Disallow: /`; Seiten tragen `noindex`.
+   - [ ] WhatsApp-Vorschau testen (offener Punkt unten), bevor der Link wieder an Freunde geht.
+   - [ ] Freunde und Familie informieren, dass der Link wieder funktioniert.
+7. **Doku zurückstellen:** In einer Sitzung sagen „Seite ist wieder online, Doku aktualisieren“. Dann
+   entfernen wir diesen Abschnitt und die Offline-Vermerke in `SPEC.md` (Abschnitt 8) und
+   `AGENTS.md` (Deployment) in einem Pull-Request.
 
 ## Von Hand zu erledigen (Autor)
 
