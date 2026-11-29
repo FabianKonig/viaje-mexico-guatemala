@@ -55,9 +55,8 @@ steht (Beiträge, Fotos samt Standort in den Dateien, ganze Git-Historie).
    - [ ] Settings → Environments → `github-pages`: Deployment branches erlaubt `main`.
    - [ ] Actions: „Nightly“ wieder aktivieren („Enable workflow“), falls abgeschaltet; ebenso
          „Deploy“, falls abgeschaltet.
-   - [ ] Dependabot wieder einschalten: in `.github/dependabot.yml` bei `npm` und `github-actions`
-         `open-pull-requests-limit: 0` wieder auf `5` setzen und den Kommentar „pausiert“ entfernen
-         (Pull-Request, oder in einer Sitzung „Dependabot wieder einschalten“ sagen).
+   - [x] Dependabot wieder einschalten: `open-pull-requests-limit` steht in `.github/dependabot.yml`
+         wieder auf `5` (Pull-Request vom 29.11.2026; nach dem Merge ist er aktiv).
 5. **Veröffentlichen**
    - [ ] Actions → „Deploy“ → „Run workflow“ (Branch `main`). Der Lauf muss **grün** sein.
    - [ ] Settings → Pages: „Enforce HTTPS“ anhaken, sobald das Zertifikat ausgestellt ist (kann
