@@ -17,8 +17,8 @@
 - [x] Name, Anschrift und E-Mail eingetragen (wie im Impressum von Palabrita), in `src/config.ts` und `LICENSE`.
 - [ ] **Impressum und Datenschutz prüfen lassen** (z. B. mit einem Generator wie dem von eRecht24 oder
       durch eine Fachperson), bevor der Link geteilt wird. Die Texte sind keine Rechtsberatung.
-- [ ] **WhatsApp-Vorschau testen**, sobald die Seite online ist: Link in einen Chat mit dir selbst
-      schicken. Erscheint kein Bild/Titel, melden (robots.txt sperrt alles, bewusst).
+- [x] **WhatsApp-Vorschau getestet** (29.11.2026, Seite wieder online): Bild und Titel erscheinen,
+      Zertifikat im Browser vorhanden.
 - [ ] **LICENSE-Wortlaut** bei Bedarf rechtlich prüfen lassen.
 - [x] Profilfoto abgelegt (`content/profile.jpg`, PR #13).
 - [ ] **Manuelle Tests** auf echten Geräten nach [MANUAL-TESTS.md](MANUAL-TESTS.md) (iPhone Safari,
