@@ -4,19 +4,21 @@ cover: 03.jpg
 place: cholula
 photos:
   - file: 01.jpg
-    alt: 'Foto 1 von 7'
+    alt: 'Foto 1 von 8'
   - file: 02.jpg
-    alt: 'Foto 2 von 7'
+    alt: 'Foto 2 von 8'
   - file: 03.jpg
-    alt: 'Foto 3 von 7'
+    alt: 'Foto 3 von 8'
   - file: 04.jpg
-    alt: 'Foto 4 von 7'
+    alt: 'Foto 4 von 8'
   - file: 05.jpg
-    alt: 'Foto 5 von 7'
+    alt: 'Foto 5 von 8'
   - file: 06.jpg
-    alt: 'Foto 6 von 7'
+    alt: 'Foto 6 von 8'
   - file: 07.jpg
-    alt: 'Foto 7 von 7'
+    alt: 'Foto 7 von 8'
+  - file: 08.jpg
+    alt: 'Foto 8 von 8'
 translation:
   source_sha256: 'a00a5952d162c7eb4eff1e1abf77be7025f3edc5525ddc4475f428fa82ed4782'
   segments:
