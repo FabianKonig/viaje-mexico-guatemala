@@ -1,7 +1,6 @@
 ---
 title: 'En las calles de Ciudad de México'
 titleDe: 'Auf den Straßen von Mexiko-Stadt'
-date: 2026-11-24
 cover: 10.jpg
 place: ciudad-de-mexico
 photos:

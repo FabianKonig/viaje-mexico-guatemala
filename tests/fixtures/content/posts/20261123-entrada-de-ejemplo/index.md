@@ -1,7 +1,6 @@
 ---
 title: 'Entrada de ejemplo'
 titleDe: 'Beispielbeitrag'
-date: 2026-11-23
 place: ciudad-de-mexico
 photos:
   - file: 01.jpg

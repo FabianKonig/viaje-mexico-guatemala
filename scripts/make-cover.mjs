@@ -26,7 +26,11 @@ export function setCoverGenerated(indexMd) {
   if (!m) throw new Error('index.md ohne Frontmatter');
   const nl = indexMd.includes('\r\n') ? '\r\n' : '\n';
   const lines = m[1].split(/\r?\n/).filter((l) => !/^(cover|coverGenerated):/.test(l));
-  const at = lines.findIndex((l) => /^date:/.test(l));
+  // direkt hinter Titel und Ort einfügen (das Datum steht im Ordnernamen)
+  let at = -1;
+  lines.forEach((l, i) => {
+    if (/^(title|titleDe|place):/.test(l)) at = i;
+  });
   lines.splice(at >= 0 ? at + 1 : lines.length, 0, `coverGenerated: ${COVER_FILE}`);
   return `---${nl}${lines.join(nl)}${nl}---${indexMd.slice(m[0].length)}`;
 }

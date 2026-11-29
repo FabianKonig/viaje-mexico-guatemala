@@ -1,6 +1,5 @@
 ---
 title: 'Veinte fotos'
-date: 2026-12-02
 place: oaxaca
 photos:
   - file: 01.jpg

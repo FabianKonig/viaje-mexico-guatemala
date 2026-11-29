@@ -33,7 +33,6 @@ function tmpPost(photos: string[] = []) {
 const original = 'Hola.';
 const base = () => ({
   title: 'Hola',
-  date: '2026-11-24',
   place: 'ciudad-de-mexico',
   translation: {
     source_sha256: sha256(original),
@@ -77,7 +76,27 @@ describe('Inhalte: Frontmatter-Prüfung', () => {
       places,
     );
     expect(r.errors.join('\n')).toMatch(/title fehlt/);
-    expect(r.errors.join('\n')).toMatch(/date muss/);
+  });
+
+  it('Datum kommt aus dem Ordnernamen', () => {
+    const r = validatePost('20261124-hola', tmpPost(), base(), original, places);
+    expect(r.post?.date).toBe('2026-11-24');
+  });
+
+  it('date im Frontmatter ist ein Fehler', () => {
+    const r = validatePost(
+      '20261124-hola',
+      tmpPost(),
+      { ...base(), date: '2026-11-24' },
+      original,
+      places,
+    );
+    expect(r.errors.join('\n')).toMatch(/date im Frontmatter ist nicht erlaubt/);
+  });
+
+  it('Ordnername mit unmöglichem Datum', () => {
+    const r = validatePost('20261340-hola', tmpPost(), base(), original, places);
+    expect(r.errors.join('\n')).toMatch(/gültigen Datum/);
   });
 
   it('Beitrag ohne Ort ist erlaubt, unbekannter Ort nicht', () => {
@@ -284,14 +303,14 @@ describe('Inhalte: mehrere Beiträge pro Tag', () => {
       const postDir = path.join(dir, 'posts', slug);
       fs.mkdirSync(postDir, { recursive: true });
       fs.writeFileSync(path.join(postDir, 'original.md'), original);
-      const fm = { ...base(), place: 'a', date: '2026-11-27' };
+      const fm = { ...base(), place: 'a' };
       fs.writeFileSync(path.join(postDir, 'index.md'), `---\n${JSON.stringify(fm)}\n---\n`);
     }
     fs.mkdirSync(path.join(dir, 'posts', '20261128-spaeter'));
     fs.writeFileSync(path.join(dir, 'posts', '20261128-spaeter', 'original.md'), original);
     fs.writeFileSync(
       path.join(dir, 'posts', '20261128-spaeter', 'index.md'),
-      `---\n${JSON.stringify({ ...base(), place: 'a', date: '2026-11-28' })}\n---\n`,
+      `---\n${JSON.stringify({ ...base(), place: 'a' })}\n---\n`,
     );
     expect(loadPosts(dir).map((p) => p.slug)).toEqual([
       '20261128-spaeter',

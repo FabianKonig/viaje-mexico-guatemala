@@ -66,7 +66,7 @@ content/
   profile.jpg                 (optional) Profilfoto, sonst Platzhalter
   posts/
     20261123-hola-mexico/   ein Beitrag = ein Ordner
-      index.md                Frontmatter (Titel, Datum, Ort, Fotos, Übersetzung)
+      index.md                Frontmatter (Titel, Ort, Fotos, Übersetzung)
       original.md             Originaltext, byte-genau wie geschrieben
       photos/                 Fotos des Beitrags (bis 60), vom Import verkleinert (JPEG, max. 1600 px)
       clips/                  eigene Videos: NN.mp4 (720p, mit Ton) und NN.jpg (Standbild), bis 20
@@ -127,7 +127,7 @@ Ein Beitrag ist ein Ordner `content/posts/JJJJMMTT-slug/` mit `index.md` (nur Fr
 | --- | --- | --- |
 | `title` | ja | Titel wie vom Autor geschrieben |
 | `titleDe` | nein | deutsche Übersetzung des Titels |
-| `date` | ja | `JJJJ-MM-TT` |
+| ~~`date`~~ | – | **entfällt**: das Datum des Beitrags steht allein im Ordnernamen `JJJJMMTT-slug`; `date` im Frontmatter ist ein Build-Fehler |
 | `place` | nein | `id` aus `places.yaml`; fehlt der Ort, zeigt der Beitrag nur den Tag |
 | `cover` | nein | Titelbild: `file` eines Fotos aus `photos` (Beitragskarte, Vorschau, WhatsApp-Bild). Fehlt es, gilt das erste Foto. Die Reihenfolge der Fotos bleibt chronologisch, das Titelbild muss nicht das erste sein |
 | `coverGenerated` | nein | selbst gezeichnetes Titelbild: Dateiname (`.jpg`/`.png`/`.webp`) direkt im Beitragsordner, erzeugt mit `scripts/make-cover.mjs` (flache SVG-Zeichnung, als Quelle `cover.svg` im Beitragsordner eingecheckt und nie veröffentlicht → `cover.jpg`, 1600×1200, reproduzierbar: gleiche SVG, gleiches Bild). Nur als Vorschau (Beitragskarte, WhatsApp-Bild), **nicht** in `photos` und nicht in der Medienliste; ersetzt das Foto-Titelbild. Schließt `cover` aus (Build-Fehler). Alt-Text „Titelbild“ |
@@ -144,6 +144,7 @@ Regeln (geprüft in `src/lib/content.ts` und `src/lib/translation.ts`, Build bri
 - Leerzeile im Original = neuer Absatz in der Übersetzung. Zeilenumbrüche und Leerraum zwischen
   Segmenten innerhalb eines Absatzes bleiben erhalten.
 - Gibt es kein `es`-Segment, entfällt die Übersetzungskachel und der Schalter.
+- Das **Datum** eines Beitrags kommt allein aus dem Ordnernamen (`JJJJMMTT-slug`, muss ein echtes Datum sein). Ein Frontmatter-Feld `date` gibt es nicht mehr (Build-Fehler). Ein falsches Datum zu korrigieren heißt, den Ordner umzubenennen (die Adresse des Beitrags ändert sich dann).
 - Sortierung: neueste zuerst (Datum, dann Ordnername absteigend).
 - **Mehrere Beiträge pro Tag** sind erlaubt (keine Obergrenze): gleiches Datum, verschiedener Slug, z. B.
   `20261127-1-morgens` und `20261127-2-abends`. Bei gleichem Datum entscheidet nur der Slug (absteigend,
@@ -156,7 +157,7 @@ Liste in Reihenfolge der Reise. Felder: `id`, `name` (spanisch), `lat`, `lon`, `
 `arrived` (`JJJJ-MM-TT`, nicht vor dem vorherigen Ort), optional `region`. Nummer = Position in der
 Liste, der letzte Eintrag ist der aktuelle Ort. Zu Beginn nur „Ciudad de México“.
 
-Beiträge dürfen außer der Reihe erscheinen (Sortierung der Beiträge nach `date`, siehe 6.1). Ein neuer Ort
+Beiträge dürfen außer der Reihe erscheinen (Sortierung der Beiträge nach dem Datum im Ordnernamen, siehe 6.1). Ein neuer Ort
 wird nach `arrived` einsortiert, nicht ans Ende gehängt; die Nummern späterer Orte rücken dann nach.
 
 ### 6.3 Spanisch-Lernhilfe (außerhalb der Seite)
@@ -178,8 +179,8 @@ nicht addiert); bei geänderten Medien bleibt die Lern-Datei unverändert. Ablau
 Der Autor kann einen Beitrag diktieren (Spracheingabe der App, Text). Der Skill `beitrag-schreiben`
 glättet das Diktat im Schreibstil des Autors, zeigt den Entwurf im Chat und legt ihn erst nach dem Go
 des Autors als Google Doc `Beitrag` in einem neuen Drive-Unterordner `JJJJMMTT-slug` ab. Das Doc hat
-dieselben Kopfzeilen wie jedes Beitrags-Doc (`Ort:`, `Datum des Beitrags:`, `Titel:`, `Titelbild:`,
-dann `Text:`). Ort, Datum, Titel und Titelbild fragt der Agent ab, wenn der Autor sie nicht nennt; er rät
+dieselben Kopfzeilen wie jedes Beitrags-Doc (`Ort:`, `Titel:`, `Titelbild:`, dann `Text:`). Das Datum
+steht nicht im Doc, sondern nur im Namen des Unterordners. Ort, Datum, Titel und Titelbild fragt der Agent ab, wenn der Autor sie nicht nennt; er rät
 nie. Nichts wird erfunden. Spanische Sätze des Autors bleiben wörtlich und unkorrigiert, Rechtschreibung
 im Deutschen wird korrigiert. Der Stilleitfaden (Google Doc `Schreibstil-Leitfaden` im Drive-Hauptordner)
 liegt **nur in Drive**, weil das Repository öffentlich ist. Der Import auf die Seite geschieht später

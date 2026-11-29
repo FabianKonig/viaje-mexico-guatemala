@@ -1,6 +1,5 @@
 ---
 title: 'Caracteres <especiales> & "comillas"'
-date: 2026-11-27
 place: ciudad-de-mexico
 translation:
   source_sha256: '1f0942a18a96e448c34bc22600c065923a160cdcbcf2cb2a8057065c3ce95a22'
