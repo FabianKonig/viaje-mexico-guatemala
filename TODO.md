@@ -1,5 +1,29 @@
 # TODO
 
+## Seite vorübergehend offline (Stand 29.11.2026)
+
+Der Autor hat die Seite offline genommen: unter Settings → Pages „Unpublish site“ und das Repository
+auf **Private** gestellt. Der DNS-Eintrag `viaje` (CNAME → `fabiankonig.github.io`) bleibt bewusst
+stehen. Die Subdomain kann niemand übernehmen, solange `fabiankonig.de` bei GitHub verifiziert ist.
+
+- **Nicht löschen:** den TXT-Eintrag `_github-pages-challenge-FabianKonig.fabiankonig.de`. Ohne ihn
+  läuft die Verifizierung aus und der Schutz vor Subdomain-Übernahme fehlt.
+- Auf GitHub Free gibt es für private Repositories weder Pages noch Branch-Schutz. Dann greift das
+  Ruleset `protect-main-branch` („Require branches to be up to date“) nicht, und „Deploy“ nach einem
+  Merge wird rot (harmlos: es wird nichts veröffentlicht).
+- Öffentliche Forks, die es vor der Umstellung gab, bleiben bestehen; zwischengespeicherte Kopien
+  (Browser, Suchmaschinen) können noch eine Weile auftauchen.
+
+**Wieder online schalten (von Hand):**
+
+- [ ] Repository wieder auf **Public** stellen (Settings → General → Danger Zone).
+- [ ] Settings → Pages: Source „GitHub Actions“, Custom domain `viaje.fabiankonig.de`, „Enforce
+      HTTPS“ (der Haken kommt erst, wenn das Zertifikat ausgestellt ist, das dauert einige Minuten).
+- [ ] Ruleset `protect-main-branch` prüfen (aktiv, alle Regeln wie oben).
+- [ ] Unter Actions den Lauf „Deploy“ neu starten, danach prüfen, dass er grün ist und
+      https://viaje.fabiankonig.de die Seite zeigt.
+- [ ] Falls der CNAME `viaje` gelöscht wurde: neu anlegen (`viaje` → `fabiankonig.github.io.`).
+
 ## Von Hand zu erledigen (Autor)
 
 - [x] Branch-Schutz: Ruleset `protect-main-branch` (aktiv, Default Branch): Restrict deletions,
