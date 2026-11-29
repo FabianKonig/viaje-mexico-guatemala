@@ -5,6 +5,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
 import { exifHasGps } from '../../scripts/lib/exif.mjs';
+import { readCamera } from '../../scripts/lib/camera.mjs';
 import { inspectImage } from '../../scripts/images.mjs';
 import { frontmatterSnippet, importMedia, nextNumber } from '../../scripts/lib/import.mjs';
 import {
@@ -84,7 +85,7 @@ describe('Videohilfen (ohne ffmpeg)', () => {
 });
 
 describe.skipIf(!ffmpeg)('Import (mit ffmpeg)', () => {
-  it('Video: 720p, ohne Standort, mit Ton, Standbild; Foto: 1600 px mit Standort', async () => {
+  it('Video: 720p, ohne Standort, mit Ton, Standbild; Foto: 1600 px ohne Standort', async () => {
     const source = tmp('quelle-');
     const postDir = path.join(tmp('post-'), '20261125-test');
     makeVideo(path.join(source, 'b-video.mp4'));
@@ -115,8 +116,9 @@ describe.skipIf(!ffmpeg)('Import (mit ffmpeg)', () => {
 
     const photo = path.join(postDir, 'photos', '01.jpg');
     expect(await inspectImage(photo, { camera: true })).toEqual([]);
-    // Das Foto behält seinen Standort (Wunsch des Autors), das Video nicht
-    expect(exifHasGps((await sharp(photo).metadata()).exif)).toBe(true);
+    // Weder Foto noch Video behalten den Standort (Wunsch des Autors)
+    expect(exifHasGps((await sharp(photo).metadata()).exif)).toBe(false);
+    expect(readCamera((await sharp(photo).metadata()).exif)).toMatchObject({ make: 'TestKamera' });
     const pm = await sharp(photo).metadata();
     expect(Math.max(pm.width!, pm.height!)).toBe(1600);
 

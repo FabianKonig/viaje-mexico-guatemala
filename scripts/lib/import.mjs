@@ -1,6 +1,6 @@
 /**
  * Import: nimmt einen Ordner mit Handy-Originalen (Fotos, Videos) und legt verkleinerte, von
- * Metadaten befreite Dateien im Beitragsordner ab; nur die erlaubten Angaben (Kamera, Aufnahmezeit, Standort) bleiben. Die Originale werden nur gelesen,
+ * Metadaten befreite Dateien im Beitragsordner ab; nur die erlaubten Angaben (Kamera, Aufnahmezeit) bleiben, nie der Standort. Die Originale werden nur gelesen,
  * nie kopiert. Erst danach darf committet werden.
  *
  *   Fotos  → content/posts/<slug>/photos/NN.jpg  (lange Seite höchstens 1600 px, JPEG)
@@ -101,7 +101,7 @@ export async function listByCaptureTime(source) {
 
 /**
  * Verkleinertes Foto (JPEG, lange Seite höchstens 1600 px) ohne Metadaten bis auf die erlaubten
- * Angaben (scripts/lib/camera.mjs: Kamera, Belichtung, Aufnahmezeit, Standort) und das Farbprofil.
+ * Angaben (scripts/lib/camera.mjs: Kamera, Belichtung, Aufnahmezeit) und das Farbprofil, **nie der Standort**.
  * Seriennummer, Besitzer, Texte usw. werden nie übernommen.
  */
 export async function shrinkPhoto(input) {

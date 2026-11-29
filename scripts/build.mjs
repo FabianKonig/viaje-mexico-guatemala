@@ -29,7 +29,7 @@ try {
   run('npx', ['astro', 'build']);
   const n = await verifyDir(outDir);
   console.log(
-    `Metadaten-Prüfung ${outDir}: ${n} Bilder ohne XMP/IPTC und ohne EXIF außer den erlaubten Angaben (Kamera, Aufnahmezeit, Standort nur im großen Bild).`,
+    `Metadaten-Prüfung ${outDir}: ${n} Bilder ohne XMP/IPTC und ohne EXIF außer den erlaubten Angaben (Kamera, Aufnahmezeit nur im großen Bild, nie ein Standort).`,
   );
   let base = process.env.BASE_PATH || '/';
   if (!base.endsWith('/')) base += '/';
