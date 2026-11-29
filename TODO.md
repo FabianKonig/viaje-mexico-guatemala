@@ -26,5 +26,3 @@ Squash-Merges, GitHub Pages mit Quelle „GitHub Actions“ und eigener Domain s
 - [ ] HEIC-Fotos: `heic-convert` übernimmt das EXIF nicht, daher entfällt bei HEIC das Kamerafeld
       (und ein vorhandener Standort). Falls nötig, EXIF aus dem HEIC-Container lesen (bisher nur
       JPEG/Handy-Android getestet).
-- [ ] Skills `neuer-beitrag` und `beitrag-schreiben` auf Ablauf plus Verweise auf AGENTS.md kürzen
-      (sie wiederholen dessen Regeln; `tests/unit/skill*.test.ts` entsprechend anpassen). Eigener PR.
