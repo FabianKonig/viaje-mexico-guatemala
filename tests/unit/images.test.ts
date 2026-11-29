@@ -39,21 +39,19 @@ describe('Bild-Pipeline', () => {
     expect(exifHasGps(m.exif)).toBe(true);
   });
 
-  it('Vorschaubilder ohne Metadaten, große Version mit Standort, gedreht, 1600 px', async () => {
+  it('Vorschaubilder ohne Metadaten, große Version ohne Standort, gedreht, 1600 px', async () => {
     const r = await renderPhoto(await gpsJpeg(), { og: true });
     // Ausrichtung 6 = 90° gedreht: aus 3000×2000 wird Hochformat
     expect(r.large.info.width).toBeLessThan(r.large.info.height);
     expect(Math.max(r.large.info.width, r.large.info.height)).toBe(LARGE);
     expect(r.thumbs[400].info.width).toBe(400);
     expect(r.thumbs[800].info.width).toBe(800);
-    // Das große Bild behält die erlaubten Angaben (hier: Make und Standort), sonst nichts
+    // Das große Bild behält die erlaubten Angaben (hier: Make), aber nie den Standort
     const largeExif = (await sharp(r.large.data).metadata()).exif;
-    expect(exifHasGps(largeExif)).toBe(true);
+    expect(exifHasGps(largeExif)).toBe(false);
     expect(exifProblems(largeExif)).toEqual([]);
-    expect(readCamera(largeExif)).toMatchObject({
-      make: 'TestKamera',
-      gps: { latRef: 'N', lonRef: 'E' },
-    });
+    expect(readCamera(largeExif)).toEqual(expect.objectContaining({ make: 'TestKamera' }));
+    expect(readCamera(largeExif)).not.toHaveProperty('gps');
     for (const buf of [r.thumbs[400].data, r.thumbs[800].data, r.og!]) {
       expect((await sharp(buf).metadata()).exif).toBeUndefined();
     }
@@ -126,7 +124,7 @@ describe('Bild-Pipeline', () => {
     expect((await sharp(r.large.data).metadata()).icc).toBeUndefined();
   });
 
-  it('Prüfung: Standort nur im großen Bild erlaubt, überall sonst ein Fehler', async () => {
+  it('Prüfung: Standort ist überall ein Fehler, auch im großen Bild', async () => {
     const dir = tmp('verify-');
     fs.writeFileSync(
       path.join(dir, 'sauber-1600.webp'),
@@ -134,7 +132,7 @@ describe('Bild-Pipeline', () => {
     );
     await expect(verifyDir(dir)).resolves.toBe(1);
     fs.writeFileSync(path.join(dir, 'mit-gps.jpg'), await gpsJpeg(400, 300));
-    // Vorschau und andere Bilder (ohne Kameraerlaubnis): EXIF mit Standort bleibt ein Fehler
+    // Vorschau und andere Bilder (ohne Kameraerlaubnis): EXIF mit Standort ist ein Fehler
     expect(await inspectImage(path.join(dir, 'mit-gps.jpg'))).toContain('EXIF mit GPS');
     await expect(verifyDir(dir)).rejects.toThrow(/EXIF mit GPS/);
     fs.rmSync(path.join(dir, 'mit-gps.jpg'));

@@ -120,7 +120,7 @@ describe('Kameraangaben lesen und schreiben', () => {
       const exif = (await sharp(out).metadata()).exif!;
       expect(exifProblems(exif)).toEqual([]);
       expect(readCamera(exif)).toMatchObject({ make: 'FUJIFILM' });
-      expect(readCamera(exif)?.gps).toBeUndefined(); // Verweis zeigt ins Leere
+      expect(exifHasGps(exif)).toBe(false); // der (ungültige) GPS-Verweis des Originals ist weg
       expect(exif.includes(Buffer.from([0xff, 0xd8]))).toBe(false); // kein Mini-JPEG darin
     }
   });
@@ -131,14 +131,14 @@ describe('Kameraangaben lesen und schreiben', () => {
     expect(exif.includes(Buffer.from('GEHEIM-123'))).toBe(true);
     // Seriennummer, Besitzer, Texte und freie GPS-Texte sind Befunde
     expect(exifProblems(exif).join()).toMatch(/EXIF-Tag/);
-    expect(exifProblems(exif).join()).toMatch(/\(GPS\)/);
+    expect(exifProblems(exif)).toContain('Standort (GPS)');
   });
 
   it('Import behält nur die erlaubten Angaben, nichts anderes', async () => {
     const out = await shrinkPhoto(await phoneJpeg());
     const exif = (await sharp(out.data).metadata()).exif!;
     expect(exifProblems(exif)).toEqual([]);
-    expect(exifHasGps(exif)).toBe(true);
+    expect(exifHasGps(exif)).toBe(false);
     for (const secret of [
       'GEHEIM-123',
       'Test Person',
@@ -173,37 +173,21 @@ describe('Kameraangaben lesen und schreiben', () => {
     expect(c.exposureBias.n).toBe(0);
   });
 
-  it('Standort bleibt in der Datei erhalten, freie GPS-Texte nicht', async () => {
+  it('Standort wird nie übernommen: nicht im Import, nicht im großen Bild, nicht in Vorschaubildern', async () => {
     const out = await shrinkPhoto(await phoneJpeg());
-    const c = readCamera((await sharp(out.data).metadata()).exif)!;
-    expect(c.gps).toMatchObject({
-      latRef: 'N',
-      lat: [
-        [19, 1],
-        [25, 1],
-        [5000, 100],
-      ],
-      lonRef: 'W',
-      lon: [
-        [99, 1],
-        [7, 1],
-        [3000, 100],
-      ],
-      altRef: 0,
-      alt: [2240, 1],
-      day: '2026:11:24',
-      dirRef: 'T',
-      dir: [90, 1],
-    });
-    expect(c.gps.time).toEqual([
-      [19, 1],
-      [42, 1],
-      [10, 1],
-    ]);
-    // Das Ergebnis von Import und Build ist identisch, auch im großen Bild
-    const large = await renderPhoto(out.data);
-    expect(readCamera((await sharp(large.large.data).metadata()).exif)).toEqual(c);
-    // Die Textzeile zeigt den Standort nie
+    const exif = (await sharp(out.data).metadata()).exif!;
+    expect(exifHasGps(exif)).toBe(false);
+    expect(readCamera(exif)).not.toHaveProperty('gps');
+    // Kein Rest davon in den Bytes (GPS-Zeit und -Datum, freie GPS-Texte)
+    for (const rest of ['FUSED', 'Zuhause'])
+      expect(out.data.includes(Buffer.from(rest))).toBe(false);
+    // Das große Bild des Build-Skripts trägt ebenfalls keinen Standort, auch nicht aus dem Original
+    const large = await renderPhoto(await phoneJpeg());
+    const largeExif = (await sharp(large.large.data).metadata()).exif!;
+    expect(exifHasGps(largeExif)).toBe(false);
+    expect(exifProblems(largeExif)).toEqual([]);
+    expect(readCamera(largeExif)).toEqual(readCamera(exif));
+    // Die Kameraangaben bleiben, die Textzeile zeigt nie einen Standort
     expect(large.info).toBe('Apple iPhone 15 Pro · f/1,8 · 1/120 s · ISO 80 · 6,8 mm (24 mm KB)');
     // Vorschaubilder tragen weder Standort noch EXIF
     for (const t of [400, 800])
@@ -213,30 +197,36 @@ describe('Kameraangaben lesen und schreiben', () => {
     expect((await sharp(large.large.data).metadata()).icc).toBeDefined();
   });
 
-  it('ungültiger Standort (falsche Richtung, Wert außerhalb) wird nicht übernommen', async () => {
+  it('Standort entfällt auch bei unvollständigen oder ungültigen GPS-Angaben', async () => {
     const base = {
       GPSLatitudeRef: 'N',
       GPSLatitude: '10/1 0/1 0/1',
       GPSLongitudeRef: 'E',
       GPSLongitude: '10/1 0/1 0/1',
     };
-    const gps = async (extra: object) =>
-      readCamera(
-        (
-          await sharp({ create: { width: 10, height: 10, channels: 3, background: '#fff' } })
-            .jpeg()
-            .withExif({ IFD0: { Make: 'X' }, IFD3: { ...base, ...extra } })
-            .toBuffer()
-            .then((b) => sharp(b).metadata())
-        ).exif,
-      )?.gps;
-    await Promise.all([
-      gps({}).then((g) => expect(g).toMatchObject({ latRef: 'N' })),
-      gps({ GPSLatitudeRef: 'X' }).then((g) => expect(g).toBeUndefined()),
-      gps({ GPSLatitude: '95/1 0/1 0/1' }).then((g) => expect(g).toBeUndefined()),
-      gps({ GPSLongitude: '181/1 0/1 0/1' }).then((g) => expect(g).toBeUndefined()),
-      gps({ GPSLatitude: '10/0 0/1 0/1' }).then((g) => expect(g).toBeUndefined()),
-    ]);
+    const variants: object[] = [
+      {},
+      { GPSLatitudeRef: 'X' },
+      { GPSLatitude: '95/1 0/1 0/1' },
+      { GPSLongitude: '181/1 0/1 0/1' },
+      { GPSLatitude: '10/0 0/1 0/1' },
+      { GPSAltitudeRef: '0', GPSAltitude: '5/1', GPSMapDatum: 'WGS-84' },
+    ];
+    for (const extra of variants) {
+      const src = await sharp({
+        create: { width: 10, height: 10, channels: 3, background: '#fff' },
+      })
+        .jpeg()
+        .withExif({ IFD0: { Make: 'X' }, IFD3: { ...base, ...extra } })
+        .toBuffer();
+      expect(exifHasGps((await sharp(src).metadata()).exif)).toBe(true); // Gegenprobe
+      for (const out of [(await shrinkPhoto(src)).data, (await renderPhoto(src)).large.data]) {
+        const exif = (await sharp(out).metadata()).exif!;
+        expect(exifHasGps(exif), JSON.stringify(extra)).toBe(false);
+        expect(exifProblems(exif)).toEqual([]);
+        expect(readCamera(exif)).toMatchObject({ make: 'X' });
+      }
+    }
   });
 
   it('Zeitzone und Sekundenbruchteile gelten nur mit Aufnahmezeit und nur im festen Format', async () => {
@@ -319,10 +309,16 @@ describe('Kameraangaben lesen und schreiben', () => {
     await expect(verifyDir(dir)).rejects.toThrow(/EXIF-Tag/);
     const file = path.join(dir, 'x.jpg');
     fs.writeFileSync(file, await phoneJpeg(400, 300));
-    // Originalfoto mit Seriennummer, Besitzer und freien GPS-Texten: auch mit Erlaubnis ein Fehler
+    // Originalfoto mit Seriennummer, Besitzer und Standort: auch mit Erlaubnis ein Fehler
     expect(await inspectImage(file, { camera: true })).toEqual(
-      expect.arrayContaining([expect.stringMatching(/EXIF-Tag .* \(GPS\)/)]),
+      expect.arrayContaining([expect.stringMatching(/EXIF-Tag/), 'Standort (GPS)']),
     );
+    // Auch ein sonst sauberes großes Bild mit Standort besteht die Prüfung nicht
+    const withGps = await sharp(r.large.data)
+      .withExifMerge({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '1/1 0/1 0/1' } })
+      .toBuffer();
+    fs.writeFileSync(path.join(dir, '03-abc-1600.webp'), withGps);
+    await expect(verifyDir(dir)).rejects.toThrow(/Standort \(GPS\)/);
     // ohne Erlaubnis (Vorschau): schon der Standort allein ist ein Fehler
     expect(await inspectImage(file)).toContain('EXIF mit GPS');
   });

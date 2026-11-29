@@ -23,6 +23,5 @@ Squash-Merges, GitHub Pages mit Quelle „GitHub Actions“ und eigener Domain s
 
 ## Technik
 
-- [ ] HEIC-Fotos: `heic-convert` übernimmt das EXIF nicht, daher entfällt bei HEIC das Kamerafeld
-      (und ein vorhandener Standort). Falls nötig, EXIF aus dem HEIC-Container lesen (bisher nur
+- [ ] HEIC-Fotos: `heic-convert` übernimmt das EXIF nicht, daher entfällt bei HEIC das Kamerafeld. Falls nötig, EXIF aus dem HEIC-Container lesen (bisher nur
       JPEG/Handy-Android getestet).

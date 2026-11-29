@@ -126,7 +126,7 @@ test('veröffentlichte Fotos (auch aus GPS- und HEIC-Originalen) haben kein XMP,
     .locator('.gallery__link')
     .evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
   expect(links).toHaveLength(3); // GPS-Foto, HEIC-Foto, Bewegtfoto
-  // große Bilder: EXIF (Kamera, Standort) erlaubt, aber nie XMP oder IPTC
+  // große Bilder: EXIF (Kamera) erlaubt, aber nie Standort, XMP oder IPTC
   for (const url of links) {
     const body = await (await request.get(url)).body();
     expect(body.includes(Buffer.from('http://ns.adobe.com/xap', 'latin1')), url).toBe(false);

@@ -3,7 +3,7 @@
  * Bildskript: verarbeitet die Fotos aller Beiträge und das Profilfoto.
  *  - entfernt alle Metadaten (EXIF, XMP, IPTC), dreht nach der EXIF-Ausrichtung; nur das große
  *    Bild behält die erlaubten Angaben (Positivliste, scripts/lib/camera.mjs: Kamera, Belichtung,
- *    Aufnahmezeit, Standort/GPS) und das Farbprofil; Vorschaubilder haben nie Metadaten
+ *    Aufnahmezeit) und das Farbprofil, nie den Standort; Vorschaubilder haben nie Metadaten
  *  - HEIC/HEIF → über heic-convert dekodiert
  *  - erzeugt 400 und 800 px breite Vorschaubilder, eine große Version (max. 1600 px lange Seite,
  *    WebP Qualität 80) und für das Titelbild jedes Beitrags (`coverGenerated`, sonst `cover`, sonst das
@@ -63,8 +63,8 @@ export function keepsIcc(meta) {
 }
 
 /**
- * Kodiert ein bearbeitetes Bild und schreibt die erlaubten Angaben (Kamera, Aufnahmezeit, Standort)
- * hinein. Das Bild wird dafür zuerst ohne EXIF, XMP und IPTC (nur mit dem Farbprofil) als
+ * Kodiert ein bearbeitetes Bild und schreibt die erlaubten Angaben (Kamera, Aufnahmezeit) hinein.
+ * Der Standort wird nie geschrieben. Das Bild wird dafür zuerst ohne EXIF, XMP und IPTC (nur mit dem Farbprofil) als
  * verlustfreies Zwischenbild ausgegeben und dann neu kodiert: So kann nichts aus dem EXIF des
  * Originals durchrutschen (Fotos aus Kameras tragen ein eingebettetes Vorschaubild, das sharp beim
  * bloßen Ersetzen einzelner Tags mitnimmt). `encode` wählt Format und Qualität, `icc` behält das
@@ -129,7 +129,7 @@ export async function renderProfile(input) {
 
 /**
  * Prüft eine einzelne Bilddatei auf Metadaten. Liefert Probleme (leer = sauber).
- * Mit `camera: true` sind die erlaubten Angaben (EXIF-Positivliste inklusive Standort) in Ordnung,
+ * Mit `camera: true` sind die erlaubten Angaben (EXIF-Positivliste, **ohne** Standort) in Ordnung,
  * alles andere (Seriennummer, Vorschaubild, Freitexte, XMP, IPTC …) bleibt ein Problem.
  */
 export async function inspectImage(file, { camera = false } = {}) {
@@ -362,7 +362,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (process.argv[2] === '--verify') {
       const n = await verifyDir(process.argv[3] || 'dist');
       console.log(
-        `Metadaten-Prüfung: ${n} Bilder ohne XMP/IPTC und ohne EXIF außer den erlaubten Angaben (Kamera, Aufnahmezeit, Standort nur im großen Bild).`,
+        `Metadaten-Prüfung: ${n} Bilder ohne XMP/IPTC und ohne EXIF außer den erlaubten Angaben (Kamera, Aufnahmezeit nur im großen Bild, nie ein Standort).`,
       );
     } else {
       await processAll({ contentDir: process.env.CONTENT_DIR || 'content' });
