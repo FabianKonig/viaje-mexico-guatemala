@@ -170,6 +170,20 @@ nicht addiert); bei geänderten Medien bleibt die Lern-Datei unverändert. Ablau
 [AGENTS.md › Bestehenden Beitrag ändern](AGENTS.md#bestehenden-beitrag-ändern-medien-oder-text). Regeln: [AGENTS.md › Spanisch-Lernhilfe](AGENTS.md#spanisch-lernhilfe-lern-datei-in-google-drive).
 
 
+### 6.4 Beitrag aus Diktat (außerhalb der Seite)
+
+Der Autor kann einen Beitrag diktieren (Spracheingabe der App, Text). Der Skill `beitrag-schreiben`
+glättet das Diktat im Schreibstil des Autors, zeigt den Entwurf im Chat und legt ihn erst nach dem Go
+des Autors als Google Doc `Beitrag` in einem neuen Drive-Unterordner `JJJJMMTT-slug` ab. Das Doc hat
+dieselben Kopfzeilen wie jedes Beitrags-Doc (`Ort:`, `Datum des Beitrags:`, `Titel:`, `Titelbild:`,
+dann `Text:`). Ort, Datum, Titel und Titelbild fragt der Agent ab, wenn der Autor sie nicht nennt; er rät
+nie. Nichts wird erfunden. Spanische Sätze des Autors bleiben wörtlich und unkorrigiert, Rechtschreibung
+im Deutschen wird korrigiert. Der Stilleitfaden (Google Doc `Schreibstil-Leitfaden` im Drive-Hauptordner)
+liegt **nur in Drive**, weil das Repository öffentlich ist. Der Import auf die Seite geschieht später
+mit dem Skill `neuer-beitrag` wie bei jedem Doc; im Repository entsteht bis dahin nichts. Regeln:
+[AGENTS.md › Beitrag aus Diktat schreiben](AGENTS.md#beitrag-aus-diktat-schreiben-skill-beitrag-schreiben).
+
+
 ## 7. Design
 
 ### 7.1 Farben (Kontrast mindestens 4,5:1 für normalen Text)

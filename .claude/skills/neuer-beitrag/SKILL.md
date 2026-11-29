@@ -20,6 +20,8 @@ Der Autor steuert vom Handy: Rückmeldungen kurz, am Ende nennen, was fertig ist
    herunterladen. **Über 10 MB:** nur über eine Kopie (`copy_file`, `share_file`, `curl`, dann
    Download sperren und in den Papierkorb), nie das Original freigeben. Rezept: AGENTS.md › Medien holen.
 3. **Text** unverändert nach `original.md` (nie korrigieren), Hash mit `node scripts/hash-original.mjs`.
+   Das Text-Doc kann aus dem Skill `beitrag-schreiben` (Diktat) stammen; es ist dann genauso zu behandeln
+   (Text unverändert übernehmen). `Titelbild: erstes Foto` heißt: kein `cover:` eintragen.
 4. **Übersetzen** (Spanisch → natürliches Deutsch, Deutsches 1:1), Segmente in `index.md`.
 5. **Medien importieren:** Dateien in einen leeren Ordner **außerhalb** von `content/`, dann
    `node scripts/import-media.mjs <ordner> <slug>`. Danach `photos:` (`alt: 'Foto N von M'`) und `clips:` (`title: 'Video N'`) in `index.md` eintragen, genau wie das

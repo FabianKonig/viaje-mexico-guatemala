@@ -161,6 +161,35 @@ werden, wenn Spanisch und Deutsch darin wechseln. Der Build prüft das und den H
 
 Hash berechnen: `node scripts/hash-original.mjs content/posts/<ordner>/original.md`
 
+## Beitrag aus Diktat schreiben (Skill `beitrag-schreiben`)
+
+Der Autor kann einen Beitrag **diktieren** (Spracheingabe der App, der Agent bekommt nur Text, kein
+Audio), meist deutsch mit einzelnen spanischen Sätzen. Der Skill `beitrag-schreiben`
+(`.claude/skills/beitrag-schreiben/`) glättet das Diktat im Stil des Autors und legt es als Google Doc
+in Drive ab. Er hört dort auf: der Import auf die Seite läuft später in einem **anderen Chat** mit dem
+Skill `neuer-beitrag` („Neuer Beitrag `<slug>`“). Der Autor kann das Doc zwischendurch selbst im Drive
+nachbessern.
+
+- **Stilleitfaden nur in Drive:** Google Doc `Schreibstil-Leitfaden` im Hauptordner. Das Repository ist
+  öffentlich, der Inhalt (auch Auszüge) kommt **nie** ins Repository, in Commits oder Pull-Requests.
+  Der Agent liest ihn bei jedem Aufruf neu (der Autor kann ihn ändern); Korrekturen des Autors gehen vor.
+- **Ablauf:** Diktat annehmen (mehrere Nachrichten, bis „fertig“) → **eine** gebündelte Rückfrage nach
+  allem, was der Autor nicht genannt hat (Datum, Ort, Titel, Titelbild, unklare Namen,
+  Spracherkennungsfehler; nie raten) → glätten → **Entwurf im Chat zeigen** → erst nach dem Go des
+  Autors Unterordner `JJJJMMTT-slug` und Doc `Beitrag` in Drive anlegen → Link melden und sagen, dass
+  er Fotos und Videos in den Ordner legen und dann „Neuer Beitrag `<slug>`“ sagen soll.
+- **Glätten:** nichts erfinden, Unsicherheit behalten, Füllwörter streichen, Sätze ausformulieren,
+  Absätze nach Szenen, Rechtschreibfehler im **Deutschen** korrigieren. **Spanische Sätze des Autors
+  bleiben wörtlich und unkorrigiert** (sie sind das spätere Original und die Grundlage der
+  Lern-Datei). Nichts Spanisches selbst hinzufügen.
+- **Doc-Format** (wie die bisherigen Docs, vom Import gelesen): Zeilen `Ort:`, `Datum des Beitrags:`
+  (TT.MM.JJJJ), `Titel:`, `Titelbild:` (Dateiname, Beschreibung oder `erstes Foto`), dann `Text:` und die
+  Absätze, jeweils durch Leerzeilen getrennt. Doc-Titel `Beitrag`, nicht freigegeben.
+- Das Doc lässt sich über den Konnektor nicht inhaltlich ändern; Änderungen nach dem Ablegen macht der
+  Autor selbst im Doc, sonst neues Doc anlegen und das alte in den Papierkorb legen.
+- Es entstehen **keine** Dateien im Repository (kein Branch, kein Pull-Request), solange der Beitrag
+  nicht importiert wird.
+
 ## Ablauf: neuen Beitrag anlegen
 
 1. **Branch** `post/<JJJJMMTT-slug>` von aktuellem `main` anlegen. (Der frühere Beispielbeitrag ist
@@ -235,7 +264,8 @@ verschiedene Titelbilder: ebenfalls nachfragen.
 - Das gezeichnete Titelbild steht **nur als Vorschau** (Startseiten-Kachel, WhatsApp-Bild), nicht in
   `photos` und nicht in der Medienliste. **Alle anderen Medien im Ordner** erscheinen wie immer nur
   in der Liste unten auf der Beitragsseite; oben im Beitrag gibt es kein Titelbild.
-- Steht keine Anweisung im Doc, gilt wie bisher das erste Foto.
+- Steht keine Anweisung im Doc, gilt wie bisher das erste Foto. `Titelbild: erstes Foto` (so schreibt
+  der Skill `beitrag-schreiben` den Standard ins Doc) heißt dasselbe: kein `cover:` eintragen.
 - **Reproduzierbar:** Aus derselben `cover.svg` entsteht immer dasselbe `cover.jpg`
   (`node scripts/make-cover.mjs <slug>` ohne SVG rendert neu aus der Quelle). Ändert der Autor
   **Text, Fotos oder Videos**, bleibt das Titelbild **unberührt** (nicht neu zeichnen, auch nicht
