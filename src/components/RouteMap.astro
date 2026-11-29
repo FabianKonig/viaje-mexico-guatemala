@@ -33,8 +33,13 @@ const summary = `Routenkarte: schematische Skizze von México und Guatemala mit 
   </div>
   <ol class="legend" role="list" aria-label="Besuchte Orte in Reihenfolge">
     {map.places.map((n) => (
-      <li class:list={['legend__item', { 'is-current': n.current }]} data-place={n.place.id}>
-        <span class="legend__dot" aria-hidden="true" style={`background:${n.color}`} />
+      <li
+        class:list={['legend__item', { 'is-current': n.current, 'is-inset': n.inInset }]}
+        data-place={n.place.id}
+      >
+        <span class="legend__num" aria-hidden="true">
+          {n.number}
+        </span>
         <span class="visually-hidden">{n.number}. </span>
         <span class="legend__name" lang="es">
           {n.place.name}
@@ -106,12 +111,25 @@ const summary = `Routenkarte: schematische Skizze von México und Guatemala mit 
     gap: 6px 10px;
     min-width: 0;
   }
-  .legend__dot {
+  .legend__num {
     flex: 0 0 auto;
-    width: 18px;
-    height: 18px;
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
     border: var(--border);
-    border-radius: 50%;
+    border-radius: 999px;
+    background: var(--sand);
+    font-weight: 800;
+    font-size: var(--fs-text);
+  }
+  .is-inset .legend__num {
+    background: var(--marigold);
+  }
+  .is-current .legend__num {
+    background: var(--pink-text);
+    color: var(--card);
   }
   .legend__name {
     min-width: 0;
