@@ -156,11 +156,14 @@ Liste in Reihenfolge der Reise. Felder: `id`, `name` (spanisch), `lat`, `lon`, `
 `arrived` (`JJJJ-MM-TT`, nicht vor dem vorherigen Ort), optional `region`. Nummer = Position in der
 Liste, der letzte Eintrag ist der aktuelle Ort. Zu Beginn nur „Ciudad de México“.
 
+Beiträge dürfen außer der Reihe erscheinen (Sortierung der Beiträge nach `date`, siehe 6.1). Ein neuer Ort
+wird nach `arrived` einsortiert, nicht ans Ende gehängt; die Nummern späterer Orte rücken dann nach.
+
 ### 6.3 Spanisch-Lernhilfe (außerhalb der Seite)
 
 Zu jedem Beitrag mit spanischen Passagen legt der Agent in Google Drive eine Lern-Datei an: ein Google
 Doc `Lernhilfe-<ordner>` im Drive-Unterordner des Beitrags (korrigierte Fassung, Fehler mit Erklärung,
-Stilvorschläge, Grammatik) und pflegt das Sammel-Doc `Lernhilfe-Übersicht` im Hauptordner (Fehler je
+Stilvorschläge, Grammatik) und pflegt das Sammel-Doc `Lernhilfe-Übersicht` im Hauptordner (nach Beitragsdatum sortiert; Fehler je
 Kategorie und Beitrag, Wiederholungsfehler). Sie gehört nicht ins Repository, nicht auf die Seite und
 verändert `original.md` nicht. Rein deutsche Beiträge bekommen keine. `¿` und `¡` am Anfang werden in der korrigierten Fassung still gesetzt (nicht markiert) und sonst nie erwähnt, gezählt oder erklärt (Wunsch des Autors). Einzelheiten, Kategorien und
 Die Lern-Datei liegt im selben Drive-Ordner wie die Medien; Dateien mit Präfix `Lernhilfe-` (und

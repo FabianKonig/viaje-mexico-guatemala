@@ -225,8 +225,10 @@ nachbessern.
    `cover:`, Beschreibung → Bild zeichnen mit `scripts/make-cover.mjs` und `coverGenerated:`.
 8. **Ort klären:** Ist der Ort aus dem **Text** **eindeutig** erkennbar (nie aus den Medien)? Wenn nicht: **den Autor
    fragen, wo er gerade ist. Nie raten.**
-9. **Karte und Ortsliste aktualisieren:** Neuer Ort → am Ende von `content/places.yaml` eintragen
-   (wird automatisch „Aquí estoy“). Bekannter Ort → nur `place:` im Beitrag setzen.
+9. **Karte und Ortsliste aktualisieren:** Neuer Ort → in `content/places.yaml` **nach `arrived`
+   einsortieren** (nicht blind ans Ende: der Autor darf Beiträge außer der Reihe veröffentlichen). Liegt
+   der Ort zeitlich nach allen anderen, steht er am Ende und wird „Aquí estoy“; sonst kommt er in die Mitte
+   und die Nummern der späteren Orte rücken nach (gewollt). Bekannter Ort → nur `place:` im Beitrag setzen.
 10. **Tests:** `npm test`. Screenshots von Startseite und Beitrag (Handy und Computer) nur zur
    **Layoutprüfung** ansehen (Anordnung, Überlauf, Abstände), nicht um Bildinhalte zu beschreiben.
 11. **Pull-Request** öffnen: kurze Beschreibung, erkannte Sprachen, offene Fragen (Ort, Titel).
@@ -357,7 +359,8 @@ neu aufbauen.
 - **Sammel-Doc:** Google Doc `Lernhilfe-Übersicht` im Hauptordner `reiseblog-viaje-mexico-guatemala`.
   Beim ersten Mal anlegen, danach nach jedem neuen Beitrag **neu aufbauen** (neue Datei, altes in den
   Papierkorb) aus dem alten Stand plus dem neuen Beitrag (Einzel-Docs per `search_files`:
-  `title contains 'Lernhilfe-'`). Die Übersicht verlinkt die Einzel-Docs, also nach jedem
+  `title contains 'Lernhilfe-'`). Die Beiträge stehen **nach Beitragsdatum sortiert** (älteste zuerst, nicht
+  nach Anlegezeit), damit der Trend auch bei nachgereichten Beiträgen stimmt. Die Übersicht verlinkt die Einzel-Docs, also nach jedem
   Neuaufbau eines Einzel-Docs auch sie neu aufbauen.
 - Die Lern-Datei liegt **im selben Ordner wie die Medien des Beitrags**. Sie ist nie ein Medium und nie
   der Beitragstext: Dateien mit `Lernhilfe-` am Anfang (und `tmp-*`) beim „Medien holen“ und bei jeder
@@ -386,7 +389,7 @@ Satzzeichen (ohne `¿ ¡`), Sonstiges.
 **Inhalt des Sammel-Docs `Lernhilfe-Übersicht`:** Tabelle je Kategorie mit Anzahl der Fehler pro
 Beitrag und insgesamt (Trend: wird es besser?), die drei Themen, die aktuell am meisten Übung
 brauchen, eine Liste der **Regeln, die der Autor schon einmal falsch hatte** (Kurzregel plus Link zum
-Beitrag), Verlauf der Beiträge (Datum, Link zur Lern-Datei).
+Beitrag), Verlauf der Beiträge (Datum, Link zur Lern-Datei; nach Beitragsdatum sortiert).
 
 **Regeln:**
 
@@ -500,8 +503,13 @@ Er ist nur eine Kurzfassung; maßgeblich ist diese Datei.
 ## Kartenregeln
 
 - Die Karte kennt **Orte**, nicht Beiträge. Quelle: `content/places.yaml`.
-- Reihenfolge der Einträge = Reiseverlauf. Nummern zählen die Orte (1, 2, 3 …), nicht die Beiträge.
+- Reihenfolge der Einträge = Reiseverlauf, also **aufsteigend nach `arrived`** (der Build bricht sonst
+  ab). Nummern zählen die Orte (1, 2, 3 …), nicht die Beiträge.
 - Der **letzte** Eintrag ist der aktuelle Ort („Aquí estoy“).
+- **Beiträge außer der Reihe:** Beiträge sortiert die Seite nach ihrem `date`, nicht nach dem Zeitpunkt
+  der Veröffentlichung; „Vorheriger/Nächster Beitrag“ folgt automatisch. Bringt ein nachgereichter
+  Beitrag einen **neuen** Ort, der zeitlich vor dem letzten Eintrag liegt, wird er **an der richtigen
+  Stelle eingefügt**, nicht angehängt. „Aquí estoy“ bleibt beim zeitlich letzten Ort.
 - Ein neuer Ort wird **nur** eingetragen, wenn der Autor sagt, dass er dort war (oder es eindeutig
   aus dem Beitragstext hervorgeht, nie aus Fotos oder Videos). **Im Zweifel fragen, nie raten.**
 - Eintrag: `id` (klein, mit Bindestrichen), `name` (spanischer Name), `lat`, `lon` (Dezimalgrad,
