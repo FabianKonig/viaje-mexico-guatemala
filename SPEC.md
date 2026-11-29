@@ -606,9 +606,6 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
 
 ## 8. Deployment
 
-- **Stand 29.11.2026: Seite vorübergehend offline** (vom Autor: Pages „Unpublish“, Repository
-  Private; der CNAME bleibt, die Domain `fabiankonig.de` ist bei GitHub verifiziert). Der Abschnitt
-  beschreibt weiter den Sollzustand im Betrieb; das Wiedereinschalten steht in TODO.md.
 - **Quelle von GitHub Pages: „GitHub Actions“** (vom Autor so eingestellt). Eigene Domain
   `viaje.fabiankonig.de` und „Enforce HTTPS“ sind in den Pages-Einstellungen gesetzt; DNS:
   `CNAME viaje → fabiankonig.github.io.` (`public/CNAME` liegt zur Dokumentation bei, wird bei dieser

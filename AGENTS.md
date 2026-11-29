@@ -582,9 +582,9 @@ Service Worker wird beim Build erzeugt; neue Dateiarten im Zweifel network-first
 
 ## Deployment
 
-- **Stand 29.11.2026: Seite offline** (Pages „Unpublish“, Repository Private; Anleitung zum
-  Wiedereinschalten in TODO.md). Der Code bleibt unverändert; Beiträge werden weiter vorbereitet.
-  Der TXT-Eintrag der Domain-Verifizierung darf nicht gelöscht werden.
+- Die Seite war am 29.11.2026 kurz offline und ist seit dem Deploy nach PR #76 wieder online. Der
+  TXT-Eintrag `_github-pages-challenge-FabianKonig` der Domain-Verifizierung darf nicht gelöscht
+  werden (Schutz vor Subdomain-Übernahme).
 - Pages-Quelle ist **„GitHub Actions“**. Jeder Merge in `main` startet `.github/workflows/deploy.yml`:
   Build → Veröffentlichung (die Tests laufen nur im Pull-Request; der Branch muss vor dem Merge
   aktuell sein, Ruleset „Require branches to be up to date“). Rot = nichts wird veröffentlicht.
