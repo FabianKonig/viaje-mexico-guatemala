@@ -23,6 +23,7 @@ test('Ortsnamen stehen nur in der Legende, nicht in der Karte', async ({ page })
     'Aquí estoy',
     'Belice',
     'Honduras',
+    'Guatemala',
     'El Salvador',
     'Mar Caribe',
   ];
@@ -31,24 +32,50 @@ test('Ortsnamen stehen nur in der Legende, nicht in der Karte', async ({ page })
   }
 });
 
-test('Testroute: Pillen, Ausschnitte und Legendenfarben', async ({ page }) => {
+test('Testroute: Pillen, ein fester Ausschnitt Chiapas/Guatemala und Legendenfarben', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(PREVIEW_URL);
   const map = page.locator('#ruta');
   await expect(map.locator('svg.map--desktop [data-pill]')).toHaveCount(3);
   await expect(map.locator('svg.map--desktop [data-pill="8–12"]')).toBeVisible();
-  await expect(map.locator('[data-inset]')).toHaveCount(3);
-  await expect(map.locator('[data-inset="Guatemala"] figcaption')).toHaveText(
-    /Ausschnitt: Guatemala/,
+  // genau ein Ausschnitt, und die Gesamtkarte zeigt sein Gebiet als gestrichelten Rahmen
+  await expect(map.locator('[data-inset]')).toHaveCount(1);
+  await expect(map.locator('svg.map--desktop .frame')).toHaveCount(1);
+  await expect(map.locator('[data-inset] figcaption')).toHaveText(
+    /Ausschnitt: Chiapas y Guatemala/,
   );
-  await expect(map.locator('[data-inset="Guatemala"] [data-marker]')).toHaveCount(5);
+  await expect(map.locator('[data-inset] [data-marker]')).toHaveCount(7);
   const inset = map.locator('[data-place="flores"] .legend__num');
   expect(await inset.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    'rgb(242, 169, 0)',
+  );
+  const out = map.locator('[data-place="merida"] .legend__num');
+  expect(await out.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
     'rgb(242, 169, 0)',
   );
   const cur = map.locator('li.is-current .legend__num');
   expect(await cur.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(179, 53, 99)');
   await expect(map.locator('li.is-current')).toContainText('Quetzaltenango');
+});
+
+test('Legende am Computer: spaltenweise (erst links von oben nach unten, dann rechts)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PREVIEW_URL);
+  const items = await page.locator('#ruta .legend li').all();
+  const boxes = await Promise.all(items.map((li) => li.boundingBox()));
+  const xs = boxes.map((b) => Math.round(b!.x));
+  expect(new Set(xs).size).toBeGreaterThan(1);
+  // Nummer 1 und 2 stehen untereinander (gleiche Spalte), nicht nebeneinander
+  expect(xs[1]).toBe(xs[0]);
+  expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y);
+  // die Spalten werden von links nach rechts gefüllt: x wächst nie wieder zurück
+  for (let i = 1; i < xs.length; i++) {
+    if (xs[i] < xs[i - 1]) throw new Error(`Eintrag ${i + 1} springt zurück nach links`);
+  }
 });
 
 for (const width of [320, 390]) {

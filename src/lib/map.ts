@@ -8,14 +8,7 @@
  *    der erste Ort liegt
  */
 import type { Place } from './content';
-import {
-  GUATEMALA,
-  INSET_LABELS,
-  MEXICO,
-  OTHER_LAND,
-  OVERVIEW_LABELS,
-  type LonLat,
-} from './geo';
+import { GUATEMALA, INSET_LABELS, MEXICO, OTHER_LAND, OVERVIEW_LABELS, type LonLat } from './geo';
 
 export interface BBox {
   minLon: number;
@@ -388,9 +381,7 @@ function overview(
     route: numbered.length > 1 ? 'M' + xy.map((c) => c.join(' ')).join('L') : null,
     markers,
     pills,
-    regionFrame: withFrame
-      ? { x: fx0, y: fy0, width: r1(fx1 - fx0), height: r1(fy1 - fy0) }
-      : null,
+    regionFrame: withFrame ? { x: fx0, y: fy0, width: r1(fx1 - fx0), height: r1(fy1 - fy0) } : null,
     labels: OVERVIEW_LABELS.map((l) => ({ text: l.text, xy: p.project(l.at), sea: l.sea }))
       .filter((l) => inside(p, l.xy, v.fontSize * 3, v.fontSize))
       .map((l) => ({ text: l.text, x: l.xy[0], y: l.xy[1], sea: l.sea })),
@@ -436,7 +427,12 @@ function inset(members: NumberedPlace[]): InsetView {
       (l) =>
         !here ||
         overlap(
-          { x: l.xy[0] - l.half, y: l.xy[1] - v.fontSize, width: 2 * l.half, height: 2 * v.fontSize },
+          {
+            x: l.xy[0] - l.half,
+            y: l.xy[1] - v.fontSize,
+            width: 2 * l.half,
+            height: 2 * v.fontSize,
+          },
           here,
         ) === 0,
     )

@@ -515,13 +515,18 @@ Er ist nur eine Kurzfassung; maßgeblich ist diese Datei.
 - Ein neuer Ort wird **nur** eingetragen, wenn der Autor sagt, dass er dort war (oder es eindeutig
   aus dem Beitragstext hervorgeht, nie aus Fotos oder Videos). **Im Zweifel fragen, nie raten.**
 - Eintrag: `id` (klein, mit Bindestrichen), `name` (spanischer Name), `lat`, `lon` (Dezimalgrad,
-  Stadtzentrum genügt), `country` (`MX` oder `GT`), `arrived` (JJJJ-MM-TT), optional `region`
-  (z. B. `Yucatán`, `Chiapas`; benennt den Kartenausschnitt). Liegen mehrere Orte nahe beieinander,
-  bei allen dieselbe `region` setzen, sonst heißt der Ausschnitt nach dem Land.
+  Stadtzentrum genügt), `country` (`MX` oder `GT`), `arrived` (JJJJ-MM-TT). Ein Feld `region` gibt es
+  nicht (mehr).
+- **Nahe Orte** fasst die Karte selbst zu einer Pille mit Nummern zusammen („1–3“); dafür ist nichts
+  einzutragen. Es gibt dafür keinen Ausschnitt.
+- **Ausschnitt Chiapas und Guatemala:** Er erscheint automatisch, sobald ein Ort im festen Gebiet
+  (`INSET_REGION` in `src/lib/map.ts`) eingetragen ist. Nichts von Hand einstellen.
 - Nach dem Eintragen Startseite am Handy (390px) und Computer per Screenshot prüfen: Marker,
-  Pillen, Ausschnitte und das Schild „Aquí estoy“ dürfen sich nicht unschön überdecken.
+  Pillen, der Ausschnitt und das Schild „Aquí estoy“ dürfen sich nicht unschön überdecken.
 - Ein Ort kann mehrere Beiträge haben und auf der Karte stehen, ohne dass es einen Beitrag gibt.
-  Ein zweiter Besuch desselben Orts ist ein neuer Eintrag mit eigener `id` (z. B. `ciudad-de-mexico-2`).
+  Ein zweiter (dritter …) Besuch desselben Orts ist ein neuer Eintrag mit eigener `id` (z. B.
+  `ciudad-de-mexico-2`, `ciudad-de-mexico-3`) und eigener Nummer, an der richtigen Stelle der Reihenfolge.
+  Die Karte fasst die Besuche zu einer Pille zusammen („1, 3, 5“), die Legende nennt jeden einzeln.
 
 ## Datenschutz, noindex und Lizenz
 

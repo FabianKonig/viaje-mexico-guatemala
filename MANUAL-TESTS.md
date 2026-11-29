@@ -24,7 +24,7 @@ pro Gerät.
    seitliches Wischen nötig (nichts ragt über den Rand).
 2. Gelber Kasten „México & Guatemala“, Text, **„Heute ist der X. Tag der Reise“**, Knopf „Neuesten Beitrag lesen“
    stimmt mit dem heutigen Datum in Mexiko überein.
-3. **Karte**: am Handy nur der Süden, Nummern gut lesbar, „Aquí estoy“ sichtbar, Legende darunter.
+3. **Karte**: am Handy nur der Süden, Nummern gut lesbar, „Aquí estoy“ sichtbar, Legende darunter (Ausschnitt Chiapas/Guatemala erst ab dem ersten Ort dort).
 4. **Beitrag** öffnen: Original und Übersetzung lesbar (Handy: untereinander), Schalter „Übersetzung
    ausblenden/einblenden“ funktioniert.
 5. **Foto** antippen: Großansicht füllt den Bildschirm (iPhone: auch mit Adressleiste), Zähler
