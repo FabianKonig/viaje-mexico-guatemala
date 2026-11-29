@@ -91,20 +91,22 @@ const summary = `Routenkarte: schematische Skizze von México und Guatemala mit 
       flex-basis: 100%;
     }
   }
+  /* spaltenweise: erst die linke Spalte von oben nach unten, dann die nächste */
   .legend {
     list-style: none;
     margin: 16px 0 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-    gap: 8px 16px;
+    columns: 200px;
+    column-gap: 16px;
   }
   @media (max-width: 599px) {
     .legend {
-      grid-template-columns: minmax(0, 1fr);
+      columns: 1;
     }
   }
   .legend__item {
+    break-inside: avoid;
+    margin-bottom: 8px;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
