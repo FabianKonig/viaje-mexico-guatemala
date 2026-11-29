@@ -47,12 +47,12 @@ describe('Skill beitrag-schreiben', () => {
   });
 
   it('Doc-Format entspricht den bisherigen Beitrags-Docs', () => {
-    for (const term of ['Ort:', 'Datum des Beitrags:', 'Titel:', 'Titelbild:', 'Text:'])
+    for (const term of ['Ort:', 'Titel:', 'Titelbild:', 'Text:'])
       expect(skill, term).toContain(term);
+    // das Datum steht nur im Ordnernamen, nicht im Doc
+    expect(skill).not.toContain('\nDatum des Beitrags:');
     // Reihenfolge der Kopfzeilen
-    const order = ['Ort:', 'Datum des Beitrags:', 'Titel:', 'Titelbild:', 'Text:'].map((t) =>
-      skill.indexOf(`\n${t}`),
-    );
+    const order = ['Ort:', 'Titel:', 'Titelbild:', 'Text:'].map((t) => skill.indexOf(`\n${t}`));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order.every((i) => i > 0)).toBe(true);
   });

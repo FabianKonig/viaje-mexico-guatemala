@@ -1,6 +1,5 @@
 ---
 title: 'Un texto muy largo'
-date: 2026-11-25
 place: ciudad-de-mexico
 translation:
   source_sha256: 'f0267960565e72fb0926ba193962556672e6113d63eb33ba9eb12ddc142546aa'

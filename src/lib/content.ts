@@ -143,7 +143,12 @@ export function validatePost(
   if (typeof data.title !== 'string' || !data.title.trim()) at('title fehlt');
   if (data.titleDe !== undefined && (typeof data.titleDe !== 'string' || !data.titleDe.trim()))
     at('titleDe muss Text sein');
-  if (!isYmd(data.date)) at('date muss ein Datum JJJJ-MM-TT sein');
+  // Das Datum des Beitrags kommt allein aus dem Ordnernamen (JJJJMMTT-slug).
+  const sm = /^(\d{4})(\d{2})(\d{2})-/.exec(slug);
+  const date = sm ? `${sm[1]}-${sm[2]}-${sm[3]}` : '';
+  if (sm && !isYmd(date)) at('Ordnername beginnt nicht mit einem gültigen Datum (JJJJMMTT)');
+  if (data.date !== undefined)
+    at('date im Frontmatter ist nicht erlaubt: das Datum steht im Ordnernamen (JJJJMMTT-slug)');
   let place: Place | undefined;
   if (data.place !== undefined) {
     place = places.find((p) => p.id === data.place);
@@ -263,7 +268,7 @@ export function validatePost(
       dir,
       title: data.title as string,
       ...(data.titleDe ? { titleDe: data.titleDe as string } : {}),
-      date: data.date as string,
+      date,
       ...(place ? { place } : {}),
       photos,
       ...(cover ? { cover } : {}),

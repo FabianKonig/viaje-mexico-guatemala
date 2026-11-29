@@ -33,7 +33,7 @@ kopieren.
    Nachrichten. Zwischendurch nicht glätten und nicht nachfragen; kurz bestätigen („Weiter, ich höre
    zu“). Das Diktat ist beendet, wenn er „fertig“ (o. ä.) sagt.
 2. **Rückfragen, einmal gebündelt:** Frage nach allem, was der Autor **nicht selbst genannt** hat:
-   **Datum des Beitrags**, **Ort**, **Titel** (so wie er ihn will; Vorschläge als Auswahl sind
+   **Datum des Beitrags** (kommt nur in den Ordnernamen, nicht ins Doc), **Ort**, **Titel** (so wie er ihn will; Vorschläge als Auswahl sind
    erlaubt, die Entscheidung trifft er) und **Titelbild** (Dateiname eines Fotos, eine Beschreibung zum
    Zeichnen, oder keins). Dazu alle Unklarheiten im Text (Namen, mögliche Spracherkennungsfehler,
    Widersprüche). **Nie raten**, auch den Ort nicht aus dem Text ableiten, wenn er ihn nicht nennt.
@@ -75,8 +75,6 @@ liest:
 
 ```text
 Ort: <Ort, wie vom Autor genannt>
-
-Datum des Beitrags: <TT.MM.JJJJ>
 
 Titel: <Titel, wie vom Autor gewünscht>
 

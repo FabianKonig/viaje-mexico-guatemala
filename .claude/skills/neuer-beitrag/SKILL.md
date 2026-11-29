@@ -22,6 +22,7 @@ Der Autor steuert vom Handy: Rückmeldungen kurz, am Ende nennen, was fertig ist
 3. **Text** unverändert nach `original.md` (nie korrigieren), Hash mit `node scripts/hash-original.mjs`.
    Das Text-Doc kann aus dem Skill `beitrag-schreiben` (Diktat) stammen; es ist dann genauso zu behandeln
    (Text unverändert übernehmen). `Titelbild: erstes Foto` heißt: kein `cover:` eintragen.
+   **Das Datum kommt allein aus dem Ordnernamen** (kein `date:` im Frontmatter). Eine Zeile `Datum des Beitrags:` in einem älteren Doc ist nie Beitragstext; weicht sie vom Ordnernamen ab, den Autor fragen.
 4. **Übersetzen** (Spanisch → natürliches Deutsch, Deutsches 1:1), Segmente in `index.md`.
 5. **Medien importieren:** Dateien in einen leeren Ordner **außerhalb** von `content/`, dann
    `node scripts/import-media.mjs <ordner> <slug>`. Danach `photos:` (`alt: 'Foto N von M'`) und `clips:` (`title: 'Video N'`) in `index.md` eintragen, genau wie das

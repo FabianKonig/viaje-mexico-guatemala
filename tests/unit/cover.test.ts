@@ -39,11 +39,9 @@ describe('gezeichnetes Titelbild', () => {
   });
 
   it('trägt coverGenerated ein und ersetzt cover', () => {
-    const md = "---\ntitle: 'T'\ndate: 2026-11-24\ncover: 02.jpg\nphotos: []\n---\n";
+    const md = "---\ntitle: 'T'\nplace: a\ncover: 02.jpg\nphotos: []\n---\n";
     const out = setCoverGenerated(md);
-    expect(out).toBe(
-      "---\ntitle: 'T'\ndate: 2026-11-24\ncoverGenerated: cover.jpg\nphotos: []\n---\n",
-    );
+    expect(out).toBe("---\ntitle: 'T'\nplace: a\ncoverGenerated: cover.jpg\nphotos: []\n---\n");
     expect(setCoverGenerated(out)).toBe(out);
   });
 
@@ -51,7 +49,7 @@ describe('gezeichnetes Titelbild', () => {
     const content = fs.mkdtempSync(path.join(os.tmpdir(), 'content-'));
     const dir = path.join(content, 'posts', '20261124-a');
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.md'), '---\ntitle: T\ndate: 2026-11-24\n---\n');
+    fs.writeFileSync(path.join(dir, 'index.md'), '---\ntitle: T\n---\n');
     const svgFile = path.join(content, 'c.svg');
     fs.writeFileSync(svgFile, svg);
     await makeCover({ contentDir: content, slug: '20261124-a', svgFile });

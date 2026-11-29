@@ -89,7 +89,7 @@ Der volle lokale Lauf ist nur eine zweite Absicherung und kostet Zeit. Darum nac
 content/places.yaml              Ortsliste für die Karte
 content/profile.jpg              Profilfoto (optional)
 content/posts/<JJJJMMTT-slug>/
-  index.md                       Frontmatter (Titel, Datum, Ort, Fotos, Übersetzung)
+  index.md                       Frontmatter (Titel, Ort, Fotos, Übersetzung)
   original.md                    Originaltext, byte-genau
   cover.jpg, cover.svg           optional: selbst gezeichnetes Titelbild und seine Zeichnung (Quelle)
   photos/                        Fotos dieses Beitrags (vom Import verkleinert, mit Kameraangaben und Standort, sonst ohne Metadaten)
@@ -120,7 +120,6 @@ Mañana voy a visitar el centro.
 ---
 title: '¡Hola, México!'            # Titel, wie der Autor ihn schreibt (nicht korrigieren)
 titleDe: 'Hallo, Mexiko!'          # optional: Übersetzung des Titels
-date: 2026-11-23                   # Datum des Beitrags (JJJJ-MM-TT)
 place: ciudad-de-mexico            # id aus content/places.yaml (optional, siehe Kartenregeln)
 cover: 01.jpg                      # optional: Titelbild (Datei aus photos/), sonst das erste Foto
 # coverGenerated: cover.jpg        # statt cover: selbst gezeichnetes Titelbild (Datei im Beitragsordner)
@@ -182,9 +181,10 @@ nachbessern.
   Absätze nach Szenen, Rechtschreibfehler im **Deutschen** korrigieren. **Spanische Sätze des Autors
   bleiben wörtlich und unkorrigiert** (sie sind das spätere Original und die Grundlage der
   Lern-Datei). Nichts Spanisches selbst hinzufügen.
-- **Doc-Format** (wie die bisherigen Docs, vom Import gelesen): Zeilen `Ort:`, `Datum des Beitrags:`
-  (TT.MM.JJJJ), `Titel:`, `Titelbild:` (Dateiname, Beschreibung oder `erstes Foto`), dann `Text:` und die
-  Absätze, jeweils durch Leerzeilen getrennt. Doc-Titel `Beitrag`, nicht freigegeben.
+- **Doc-Format** (wie die bisherigen Docs, vom Import gelesen): Zeilen `Ort:`, `Titel:`, `Titelbild:` (Dateiname, Beschreibung oder `erstes Foto`), dann `Text:` und die
+  Absätze, jeweils durch Leerzeilen getrennt. Doc-Titel `Beitrag`, nicht freigegeben. **Das Datum steht nicht im Doc**, nur im Namen des Drive-Unterordners
+  (`JJJJMMTT-slug`); der Import nimmt es von dort. Alte Docs mit einer Zeile `Datum des Beitrags:` bleiben gültig:
+  die Zeile ist nie Beitragstext; weicht sie vom Ordnernamen ab, den Autor fragen.
 - Das Doc lässt sich über den Konnektor nicht inhaltlich ändern; Änderungen nach dem Ablegen macht der
   Autor selbst im Doc, sonst neues Doc anlegen und das alte in den Papierkorb legen.
 - Es entstehen **keine** Dateien im Repository (kein Branch, kein Pull-Request), solange der Beitrag
@@ -196,7 +196,9 @@ nachbessern.
    weg; er liegt nur noch als Testinhalt in `tests/fixtures/content/`. Die E2E-Tests dürfen sich nicht auf
    einen bestimmten echten Beitrag festlegen: sie nehmen `latestRealPost()` aus `tests/e2e/fixtures.ts`.)
 2. **Ordner** `content/posts/<JJJJMMTT-slug>/` anlegen (Datum des Beitrags, kurzer Slug ohne
-   Sonderzeichen).
+   Sonderzeichen). **Das Datum steht nur im Ordnernamen**; ein Feld `date` im Frontmatter gibt es nicht
+   (der Build meldet es als Fehler). Ein falsches Datum korrigiert man durch Umbenennen des Ordners; die
+   Adresse des Beitrags ändert sich dann.
    Mehrere Beiträge am selben Tag sind erlaubt: gleiches Datum, verschiedener Slug. Die Reihenfolge
    bei gleichem Datum bestimmt der Slug absteigend (alphabetisch Späteres steht oben); wünscht der Autor
    eine feste Reihenfolge, eine Zahl voranstellen (`20261127-1-morgens`, `20261127-2-abends`).
@@ -506,7 +508,7 @@ Er ist nur eine Kurzfassung; maßgeblich ist diese Datei.
 - Reihenfolge der Einträge = Reiseverlauf, also **aufsteigend nach `arrived`** (der Build bricht sonst
   ab). Nummern zählen die Orte (1, 2, 3 …), nicht die Beiträge.
 - Der **letzte** Eintrag ist der aktuelle Ort („Aquí estoy“).
-- **Beiträge außer der Reihe:** Beiträge sortiert die Seite nach ihrem `date`, nicht nach dem Zeitpunkt
+- **Beiträge außer der Reihe:** Beiträge sortiert die Seite nach dem Datum im Ordnernamen, nicht nach dem Zeitpunkt
   der Veröffentlichung; „Vorheriger/Nächster Beitrag“ folgt automatisch. Bringt ein nachgereichter
   Beitrag einen **neuen** Ort, der zeitlich vor dem letzten Eintrag liegt, wird er **an der richtigen
   Stelle eingefügt**, nicht angehängt. „Aquí estoy“ bleibt beim zeitlich letzten Ort.
