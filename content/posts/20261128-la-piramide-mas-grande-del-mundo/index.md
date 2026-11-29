@@ -4,15 +4,14 @@ titleDe: 'Die größte Pyramide der Welt'
 cover: 02.jpg
 place: cholula
 photos:
-  - file: 01.jpg
+  - file: 04.jpg
     alt: 'Foto 1 von 3'
-    motion: 01.mp4
   - file: 02.jpg
     alt: 'Foto 2 von 3'
   - file: 03.jpg
     alt: 'Foto 3 von 3'
 translation:
-  source_sha256: 'cd46a1e113fbb713ec7cd08faf6406706426279463f91d7d54e8873f4567389f'
+  source_sha256: '27924a101d0780ad50c8db9857d73c610ca9ba2a733e3ac84a2eb21e30e8ee60'
   segments:
     - lang: de
       text: |-
@@ -22,14 +21,14 @@ translation:
         Heute sind nur noch Ruinen und Überreste zu sehen, die ich mir im anhaltenden Nieselregen ansehe. Den Informationstafeln entnehme ich, dass die Bewohner Cholulas die Pyramide irgendwann nicht mehr benutzten und neue religiöse Stätten errichteten. So geriet sie trotz ihrer Größe in Vergessenheit, und es wuchs im wahrsten Sinne des Wortes Gras darüber, bis ein großer Berg daraus wurde.
     - lang: de
       text: |-
-        Als die Spanier Mexiko erobern, töten sie nicht nur in einer der schlimmsten und gewalttätigsten Aktionen der gesamten spanischen Eroberung 6000 Tote in weniger als zwei Stunden, sondern bauen außerdem als Zeichen ihrer Macht eine Kirche genau auf die Spitze des Hügels. Von innen ist sie sehr prächtig und voller Gold. Es ist unglaublich, was die Spanier hier in Mexiko alles angerichtet haben, das konnte ich schon aus einigen Texten in meinem Reiseführer herauslesen.
+        Als die Spanier Cholula erobern, töten sie nicht nur in einer der gewalttätigsten Aktionen der gesamten spanischen Eroberung 6000 Bewohner in weniger als zwei Stunden, sondern bauen außerdem als Zeichen ihrer Macht eine gold geschmückte Kirche genau auf die Spitze des Hügels. Es ist unglaublich, was die Spanier hier in Mexiko alles angerichtet haben, das konnte ich schon aus einigen Texten in meinem Reiseführer herauslesen.
     - lang: de
       text: |-
-        Beeindruckend, wenn ich mir vorstelle, wie groß die Pyramide einmal gewesen sein muss. Bei Google finde ich einige KI-generierte Bilder. Keine Ahnung, ob sie die Wahrheit zeigen, aber irgendwo wird wohl eine drinstecken. Ich füge sie mal an.
+        Beeindruckend finde ich, wie groß die Pyramide einmal gewesen sein muss. Bei den Fotos ist auch ein Größenvergleich mit der Gizeh Pyramide dabei.
     - lang: de
       text: |-
-        Abends gehe ich essen und erlebe wieder, wie herzlich die Mexikaner sind. Zwei Kellner fangen ein Gespräch mit mir an und fragen ganz interessiert, wie lange ich in Mexiko bleibe und was ich bereisen werde. Der zweite fragt, was ich noch vorhabe. Ich erzähle ihm, dass ich eine Spanischschule in Oaxaca besuchen werde, und er sagt: „Wieso? Dein Spanisch ist doch gut.“ Wir lachen, und er meint: „El Español es en la calle.“ Der Satz gefällt mir sehr gut. Wir scherzen tatsächlich miteinander, und manchmal bin ich erstaunt, wie weit ich schon komme, obwohl mein Spanisch noch so anfängermäßig ist.
+        Abends gehe ich essen und erlebe wieder, wie herzlich die Mexikaner sind. Zwei Kellner fangen ein Gespräch mit mir an und fragen ganz interessiert, wie lange ich in Mexiko bleibe und was ich bereisen werde. Der zweite fragt, was ich noch vorhabe. Ich erzähle ihm, dass ich eine Spanischschule in Oaxaca besuchen werde, und er sagt: „Wieso? Dein Spanisch ist doch gut.“ Und er meint: „El Español es en la calle.“ Der Satz gefällt mir sehr gut. Wir scherzen tatsächlich miteinander, und manchmal bin ich erstaunt, wie weit ich schon komme, obwohl mein Spanisch noch so anfängermäßig ist.
     - lang: de
       text: |-
-        Dann bringt er mir einen neuen, derben Ausdruck bei: „Poca madre.“ Wenn ich ein Essen richtig gut finde und der Kellner mich fragt, wie ich es finde, kann ich einfach „poca madre“ sagen. Das heißt so viel wie „das ist der Hammer“ oder „mega gut“, ist aber sehr informell und derb. Wir lachen, und er geht wieder. Es regnet immer noch, ich find's trotzdem total schön hier.
+        Dann bringt er mir einen neuen Ausdruck bei: „Poca madre.“ Wenn ich etwas richtig gut finde, kann ich einfach „poca madre“ sagen. Das heißt so viel wie „das ist der Hammer“ oder „mega gut“, ist aber sehr informell und derb. Wir lachen, und er geht wieder. Als ich nach der Rechnung frage und gehen will, kommt er extra nochmal zu mir und verabschiedet sich viermal mit Handschlag. Es regnet immer noch, ich find's trotzdem total schön hier :)
 ---
