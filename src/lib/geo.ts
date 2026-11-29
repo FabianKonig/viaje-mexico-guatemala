@@ -238,17 +238,13 @@ export const OVERVIEW_LABELS: { text: string; at: LonLat; sea: boolean }[] = [
   { text: 'Océano Pacífico', at: [-108.5, 17.0], sea: true },
 ];
 
-/** Beschriftungen für Ausschnittskarten (Nachbarländer; das Land der Orte selbst wird nicht beschriftet). */
-export const INSET_LABELS: { text: string; at: LonLat; country?: 'MX' | 'GT'; sea?: boolean }[] = [
-  { text: 'México', at: [-91.9, 17.0], country: 'MX' },
-  { text: 'México', at: [-89.0, 20.0], country: 'MX' },
-  { text: 'Guatemala', at: [-90.3, 15.4], country: 'GT' },
+/** Beschriftungen für den Ausschnitt Chiapas/Guatemala (Gebiet siehe INSET_REGION in map.ts). */
+export const INSET_LABELS: { text: string; at: LonLat; sea?: boolean }[] = [
+  { text: 'México', at: [-93.1, 17.6] },
+  { text: 'Guatemala', at: [-89.55, 15.6] },
   { text: 'Belice', at: [-88.72, 17.15] },
-  { text: 'Honduras', at: [-88.55, 14.85] },
-  { text: 'El Salvador', at: [-89.05, 13.85] },
-  { text: 'Golfo de México', at: [-91.0, 21.8], sea: true },
-  { text: 'Mar Caribe', at: [-86.4, 19.2], sea: true },
-  { text: 'Océano Pacífico', at: [-91.6, 13.75], sea: true },
+  { text: 'Honduras', at: [-88.4, 15.2] },
+  { text: 'Océano Pacífico', at: [-93.1, 14.3], sea: true },
 ];
 
 export const COUNTRY_NAMES = { MX: 'México', GT: 'Guatemala' } as const;

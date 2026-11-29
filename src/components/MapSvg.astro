@@ -39,26 +39,26 @@ const { markerR: r, fontSize: fs } = view;
       {l.text}
     </text>
   ))}
-  {view.pills.map((p) => (
+  {view.regionFrame && (
     <g class="frame">
       <rect
         class="frame__under"
-        x={p.frame.x}
-        y={p.frame.y}
-        width={p.frame.width}
-        height={p.frame.height}
+        x={view.regionFrame.x}
+        y={view.regionFrame.y}
+        width={view.regionFrame.width}
+        height={view.regionFrame.height}
         rx="4"
       />
       <rect
         class="frame__line"
-        x={p.frame.x}
-        y={p.frame.y}
-        width={p.frame.width}
-        height={p.frame.height}
+        x={view.regionFrame.x}
+        y={view.regionFrame.y}
+        width={view.regionFrame.width}
+        height={view.regionFrame.height}
         rx="4"
       />
     </g>
-  ))}
+  )}
   {view.route && <path class="route" d={view.route} />}
   {view.pills.map((p) => (
     <g class:list={['pill', { 'is-current': p.current }]} data-pill={p.label}>

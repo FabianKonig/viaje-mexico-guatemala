@@ -154,7 +154,7 @@ Regeln (geprüft in `src/lib/content.ts` und `src/lib/translation.ts`, Build bri
 ### 6.2 Ortsliste `content/places.yaml`
 
 Liste in Reihenfolge der Reise. Felder: `id`, `name` (spanisch), `lat`, `lon`, `country` (`MX`/`GT`),
-`arrived` (`JJJJ-MM-TT`, nicht vor dem vorherigen Ort), optional `region`. Nummer = Position in der
+`arrived` (`JJJJ-MM-TT`, nicht vor dem vorherigen Ort). Nummer = Position in der
 Liste, der letzte Eintrag ist der aktuelle Ort. Zu Beginn nur „Ciudad de México“.
 
 Beiträge dürfen außer der Reihe erscheinen (Sortierung der Beiträge nach dem Datum im Ordnernamen, siehe 6.1). Ein neuer Ort
@@ -512,18 +512,30 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
 - **Nahe Orte:** Liegen Orte in einer Gesamtkarte näher als ihr Markerdurchmesser (Computer 30
   Einheiten bei 800 Breite ≈ 28px; Handy 44 Einheiten bei 400 Breite), werden sie (auch über
   Ketten) zusammengefasst. Gruppen beider Varianten werden vereinigt, damit beide dieselben Gruppen
-  zeigen. Jede Gruppe erscheint als rosa Pille mit Nummernbereich („8–12“, Lücken als „1, 3“), ein
-  gestrichelter Rahmen markiert die Region, und es gibt eine **Ausschnittskarte** („Ausschnitt:
-  Guatemala“) mit allen Orten einzeln (überlappende Marker werden auseinandergeschoben), gestrichelter
-  Route und beschrifteten Nachbarländern (z. B. México, Belice, Honduras; das eigene Land wird nicht
-  beschriftet). Titel: gemeinsame `region` der Orte, sonst Landesname, sonst „México y Guatemala“.
-- **Layout:** Ein Ausschnitt steht rechts neben der Gesamtkarte, mehrere in einer Reihe darunter;
-  am Handy alles untereinander.
+  zeigen. Jede Gruppe erscheint als rosa Pille mit Nummernbereich („1–3“, Lücken als „1, 3“, auch
+  „1–3, 9, 14“). Welche Orte darin stecken, sagt die Legende. Freistehende Orte bleiben nummerierte
+  Kreise. **Kein Ausschnitt für diese Gruppen.**
+- **Mehrfache Besuche:** Jeder Besuch ist ein eigener Eintrag mit eigener `id` und eigener Nummer (etwa
+  `ciudad-de-mexico-2`). Ein Ort, den die Reise mehrfach berührt (z. B. Ciudad de México), erscheint
+  in der Karte als eine Pille mit allen Nummern („1, 3, 5“) und in der Legende so oft, wie er besucht
+  wurde.
+- **Ausschnitt (fest):** Es gibt genau einen Ausschnitt, für **Chiapas und Guatemala**. Das Gebiet ist
+  fest (`INSET_REGION` in `map.ts`: Länge −93,8 bis −88,0, Breite 13,9 bis 18,1). Er erscheint, sobald
+  der erste besuchte Ort in diesem Gebiet liegt, und zeigt alle Orte darin einzeln mit Nummer
+  (überlappende Marker werden auseinandergeschoben), die gestrichelte Route, México, Guatemala, Belice,
+  Honduras und Océano Pacífico (Beschriftungen, die einen Marker oder das Schild „Aquí estoy“
+  überdecken würden, entfallen). Titel: „Chiapas y Guatemala“, nur mit Orten in México „Chiapas“, nur
+  mit Orten in Guatemala „Guatemala“. Ein gestrichelter Rahmen auf den Gesamtkarten markiert das
+  vergrößerte Gebiet. Orte im Gebiet haben in der Legende eine gelbe Nummer. Andere Ausschnitte gibt
+  es nicht; ein Feld `region` in der Ortsliste gibt es nicht.
+- **Layout:** Der Ausschnitt steht rechts neben der Gesamtkarte, am Handy darunter.
 - **Handy (< 600px):** eigene Gesamtkarte nur mit dem Süden (Reiseregion, erweitert sich automatisch,
   falls ein Ort weiter nördlich liegt), Marker mind. 28px auf dem Bildschirm (getestet bei 320px),
   größere Schrift. Umschaltung per CSS zwischen zwei SVGs (kein JavaScript).
 - **Legende** (`<ol>`): Nummer und spanischer Name, aktueller Ort mit Etikett „Aquí estoy“ und
-  rosa Nummer, Orte in Ausschnitten mit gelber Nummer. Am Computer mehrspaltig, am Handy einspaltig.
+  rosa Nummer, Orte im Ausschnitt mit gelber Nummer. Am Computer **spaltenweise** (erst die linke
+  Spalte von oben nach unten, dann die nächste; CSS-Spalten, Mindestbreite 200px), am Handy
+  einspaltig.
 - Barrierefreiheit: Jede Karte ist ein `role="img"` mit Beschreibung; die Legende enthält alle Informationen.
 
 ### 7.9 Reisetag-Anzeige (`src/lib/travelDay.ts`, `TravelDay.astro`)
@@ -656,9 +668,9 @@ Befehle: [AGENTS.md › Tests](AGENTS.md#tests). Jede neue Funktion bekommt eine
 | --- | --- | --- |
 | Lint | `npm run lint` | Prettier, eingecheckte-aber-ignorierte Dateien, THIRD-PARTY-NOTICES aktuell, kein starkes Copyleft |
 | Sicherheit | CI | `npm audit --audit-level=moderate` |
-| Unit | `tests/unit` (Vitest) | Pfade, Datumshilfen, Reisetag (vor Start, Tag 1, Tag 72, 3.2., danach, Monats-/Jahreswechsel, Zeitzonengrenzen), Ortsliste/Nummerierung, Zusammenfassung naher Orte, Kartenerzeugung, Beitrags-Parser (gemischt, nur Spanisch, nur Deutsch), Frontmatter-Prüfung (Pflichtfelder, Ort existiert, Fotos existieren, max. 60 Fotos und 20 Videos), Bild-Pipeline (GPS rein → ohne Metadaten raus, Größe, Drehung, HEIC, Abbruch), Kameraangaben (Positivliste: erlaubte Werte bleiben, GPS/Seriennummer/Besitzer nie; Textzeile: Reihenfolge, fehlende Angaben, Formate; Prüfung nur im großen Bild), Medien-Import (Reihenfolge nach Aufnahmezeit, Foto und Video verkleinern, Standort entfernen, Ton behalten, Hochformat, Nummerierung, Bewegtfoto → Foto + Schleife; nur mit ffmpeg), Skill `neuer-beitrag` (vorhanden, verweist auf existierende AGENTS-Abschnitte), Videos im Bildskript (Manifest, Standort-Abbruch), Größenprüfung der Seite, PWA-Logik (Videos nie über den Service Worker), Lizenzen, SPEC↔Code (Versionen, Farben, Texte, Workflows) |
+| Unit | `tests/unit` (Vitest) | Pfade, Datumshilfen, Reisetag (vor Start, Tag 1, Tag 72, 3.2., danach, Monats-/Jahreswechsel, Zeitzonengrenzen), Ortsliste/Nummerierung, Zusammenfassung naher Orte, fester Ausschnitt, mehrfache Besuche, Kartenerzeugung, Beitrags-Parser (gemischt, nur Spanisch, nur Deutsch), Frontmatter-Prüfung (Pflichtfelder, Ort existiert, Fotos existieren, max. 60 Fotos und 20 Videos), Bild-Pipeline (GPS rein → ohne Metadaten raus, Größe, Drehung, HEIC, Abbruch), Kameraangaben (Positivliste: erlaubte Werte bleiben, GPS/Seriennummer/Besitzer nie; Textzeile: Reihenfolge, fehlende Angaben, Formate; Prüfung nur im großen Bild), Medien-Import (Reihenfolge nach Aufnahmezeit, Foto und Video verkleinern, Standort entfernen, Ton behalten, Hochformat, Nummerierung, Bewegtfoto → Foto + Schleife; nur mit ffmpeg), Skill `neuer-beitrag` (vorhanden, verweist auf existierende AGENTS-Abschnitte), Videos im Bildskript (Manifest, Standort-Abbruch), Größenprüfung der Seite, PWA-Logik (Videos nie über den Service Worker), Lizenzen, SPEC↔Code (Versionen, Farben, Texte, Workflows) |
 | Build | `npm run build` | Bildskript mit Metadaten-Prüfung (Fotos: nur erlaubte Angaben, Videos: kein Standort), Größe der Seite (Warnung/Fehler), HTML-Validierung, interne Links, erlaubte externe Links, noindex/Copyright/og:image je Seite, Seitengewicht |
-| Browser | `tests/e2e` (Playwright) | Smoke (keine Konsolenfehler, keine fehlgeschlagenen oder Drittanbieter-Anfragen), Startseite, Beitragsseite, Originaltreue (byte-gleich), Schalter, Lightbox (Maus, Tastatur, Wischen), Videos (keine Anfrage vor Klick; Clips: Standbild vorab, Video erst nach „Play“, Ton nicht stumm, Teilabrufe, ohne JavaScript), Bewegtfotos (unsichtbar und ungeladen bis zum Hineinscrollen, stumm, „Bewegung reduzieren“ und ohne JavaScript nur Standbild), Karte (Pillen, Ausschnitte, Markergröße am Handy), Reisetag mit festgestellter Uhrzeit, PWA (Manifest, Service Worker, Cache-Bereinigung, offline, keine Vorschau-Registrierung), Rechtliches (Crawl aller Seiten: noindex, Copyright, Links, OG, keine Cookies), Layout (320–2560px, kein Überlauf, Profilbild rechts oben, Zoom, große Schrift), Barrierefreiheit (axe WCAG 2.2 AA inkl. Kontrast, Tastatur, Touch-Ziele), Unterpfad, 404, ohne JavaScript |
+| Browser | `tests/e2e` (Playwright) | Smoke (keine Konsolenfehler, keine fehlgeschlagenen oder Drittanbieter-Anfragen), Startseite, Beitragsseite, Originaltreue (byte-gleich), Schalter, Lightbox (Maus, Tastatur, Wischen), Videos (keine Anfrage vor Klick; Clips: Standbild vorab, Video erst nach „Play“, Ton nicht stumm, Teilabrufe, ohne JavaScript), Bewegtfotos (unsichtbar und ungeladen bis zum Hineinscrollen, stumm, „Bewegung reduzieren“ und ohne JavaScript nur Standbild), Karte (Pillen, fester Ausschnitt Chiapas/Guatemala, spaltenweise Legende, Markergröße am Handy), Reisetag mit festgestellter Uhrzeit, PWA (Manifest, Service Worker, Cache-Bereinigung, offline, keine Vorschau-Registrierung), Rechtliches (Crawl aller Seiten: noindex, Copyright, Links, OG, keine Cookies), Layout (320–2560px, kein Überlauf, Profilbild rechts oben, Zoom, große Schrift), Barrierefreiheit (axe WCAG 2.2 AA inkl. Kontrast, Tastatur, Touch-Ziele), Unterpfad, 404, ohne JavaScript |
 | Grenzfälle | `tests/fixtures/content` | Beitrag ohne Fotos, mit 20 Fotos, sehr langer Titel, sehr langer Text, ohne Ort, nur Deutsch, nur Spanisch, Sonderzeichen, GPS-/HEIC-Foto, Bewegtfoto, eigener Clip, Route mit 12 Orten |
 | Nächtlich | `nightly.yml` | alle Browser-Projekte inkl. Edge/Chrome/iPad/Galaxy, Erreichbarkeit von Palabrita, `npm audit` |
 | Manuell | `MANUAL-TESTS.md` | echte Geräte, Samsung Internet, Firefox Android, Home-Bildschirm, WhatsApp-Vorschau |

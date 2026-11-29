@@ -3,18 +3,12 @@
  *  - Nummern zählen die besuchten Orte in Reihenfolge der Ortsliste (1, 2, 3 …)
  *  - der letzte Ort ist der aktuelle („Aquí estoy“)
  *  - Orte, die in einer Gesamtkarte zu nah beieinander liegen, werden dort zu einer rosa Pille
- *    („4–8“) zusammengefasst und zusätzlich in einer Ausschnittskarte einzeln gezeigt
+ *    („4–8“) zusammengefasst (die Legende sagt, welche Orte darin stecken)
+ *  - nur für Chiapas und Guatemala gibt es einen festen Ausschnitt (INSET_REGION), sobald dort
+ *    der erste Ort liegt
  */
 import type { Place } from './content';
-import {
-  COUNTRY_NAMES,
-  GUATEMALA,
-  INSET_LABELS,
-  MEXICO,
-  OTHER_LAND,
-  OVERVIEW_LABELS,
-  type LonLat,
-} from './geo';
+import { GUATEMALA, INSET_LABELS, MEXICO, OTHER_LAND, OVERVIEW_LABELS, type LonLat } from './geo';
 
 export interface BBox {
   minLon: number;
@@ -33,7 +27,7 @@ export interface NumberedPlace {
   number: number;
   place: Place;
   current: boolean;
-  /** true, wenn der Ort in einer Ausschnittskarte gezeigt wird (gelbe Nummer in der Legende). */
+  /** true, wenn der Ort im Ausschnitt Chiapas/Guatemala liegt (gelbe Nummer in der Legende). */
   inInset: boolean;
 }
 
@@ -52,8 +46,6 @@ export interface Pill {
   y: number;
   width: number;
   current: boolean;
-  /** gestrichelter Rahmen der vergrößerten Region */
-  frame: { x: number; y: number; width: number; height: number };
 }
 
 export interface MapLabel {
@@ -72,6 +64,8 @@ export interface MapView {
   route: string | null;
   markers: Marker[];
   pills: Pill[];
+  /** gestrichelter Rahmen des Gebiets, das der Ausschnitt vergrößert (nur gesetzt, wenn es ihn gibt) */
+  regionFrame: { x: number; y: number; width: number; height: number } | null;
   labels: MapLabel[];
   /** Schild „Aquí estoy“ (Rechteck oben links, Breite, Höhe), ohne Überdeckung platziert. */
   here: { x: number; y: number; width: number; height: number } | null;
@@ -87,13 +81,23 @@ export interface RouteMap {
   current: NumberedPlace | undefined;
   desktop: MapView;
   mobile: MapView;
-  insets: InsetView[];
+  /** Ausschnitt Chiapas/Guatemala, sobald dort ein Ort liegt, sonst null. */
+  inset: InsetView | null;
 }
 
 /** Gesamtkarte am Computer: ganz México und Guatemala. */
 export const DESKTOP_BBOX: BBox = { minLon: -117.8, maxLon: -86.2, minLat: 13.2, maxLat: 33.2 };
 /** Gesamtkarte am Handy: nur der Süden (Reiseregion); wird erweitert, falls Orte außerhalb liegen. */
 export const MOBILE_BBOX: BBox = { minLon: -105.6, maxLon: -86.4, minLat: 13.4, maxLat: 23.6 };
+
+/** Fester Ausschnitt: Chiapas und Guatemala. Er erscheint, sobald ein besuchter Ort darin liegt. */
+export const INSET_REGION: BBox = { minLon: -93.8, maxLon: -88.0, minLat: 13.9, maxLat: 18.1 };
+
+export const inInsetRegion = (p: { lat: number; lon: number }): boolean =>
+  p.lon >= INSET_REGION.minLon &&
+  p.lon <= INSET_REGION.maxLon &&
+  p.lat >= INSET_REGION.minLat &&
+  p.lat <= INSET_REGION.maxLat;
 
 export const VARIANTS = {
   desktop: { width: 800, markerR: 13, fontSize: 15, cluster: 30 },
@@ -171,31 +175,6 @@ function mergeGroups(groups: number[][]): number[][] {
 
 function pathOf(outline: LonLat[], p: Projection): string {
   return 'M' + outline.map((ll) => p.project(ll).join(' ')).join('L') + 'Z';
-}
-
-function bboxOf(lls: LonLat[]): BBox {
-  return {
-    minLon: Math.min(...lls.map((l) => l[0])),
-    maxLon: Math.max(...lls.map((l) => l[0])),
-    minLat: Math.min(...lls.map((l) => l[1])),
-    maxLat: Math.max(...lls.map((l) => l[1])),
-  };
-}
-
-/** Rahmen um eine Gruppe von Orten mit Rand und Mindestgröße (für Ausschnitt und Rahmen). */
-export function insetBBox(lls: LonLat[]): BBox {
-  const b = bboxOf(lls);
-  const cx = (b.minLon + b.maxLon) / 2;
-  const cy = (b.minLat + b.maxLat) / 2;
-  const spanLon = Math.max(3.2, (b.maxLon - b.minLon) * 1.35 + 1.2);
-  const spanLat = Math.max(2.4, (b.maxLat - b.minLat) * 1.35 + 1.0, spanLon * 0.55);
-  const spanLon2 = Math.max(spanLon, spanLat * 1.1);
-  return {
-    minLon: cx - spanLon2 / 2,
-    maxLon: cx + spanLon2 / 2,
-    minLat: cy - spanLat / 2,
-    maxLat: cy + spanLat / 2,
-  };
 }
 
 /** Erweitert die Handy-Karte, falls ein Ort außerhalb des Südens liegt. */
@@ -352,8 +331,11 @@ function overview(
   groups: number[][],
   bbox: BBox,
   v: { width: number; markerR: number; fontSize: number },
+  withFrame: boolean,
 ): MapView {
   const p = makeProjection(bbox, v.width);
+  const [fx0, fy0] = p.project([INSET_REGION.minLon, INSET_REGION.maxLat]);
+  const [fx1, fy1] = p.project([INSET_REGION.maxLon, INSET_REGION.minLat]);
   const xy = numbered.map((n) => p.project([n.place.lon, n.place.lat]));
   const grouped = new Set(groups.flat());
   const markers: Marker[] = numbered
@@ -369,9 +351,6 @@ function overview(
     const label = compressRanges(g.map((i) => numbered[i].number));
     const x = r1(g.reduce((s, i) => s + xy[i][0], 0) / g.length);
     const y = r1(g.reduce((s, i) => s + xy[i][1], 0) / g.length);
-    const fb = insetBBox(g.map((i) => [numbered[i].place.lon, numbered[i].place.lat] as LonLat));
-    const [x0, y0] = p.project([fb.minLon, fb.maxLat]);
-    const [x1, y1] = p.project([fb.maxLon, fb.minLat]);
     return {
       label,
       numbers: g.map((i) => numbered[i].number),
@@ -379,7 +358,6 @@ function overview(
       y,
       width: r1(Math.max(v.markerR * 2, label.length * v.fontSize * 0.62 + v.fontSize)),
       current: g.some((i) => numbered[i].current),
-      frame: { x: x0, y: y0, width: r1(x1 - x0), height: r1(y1 - y0) },
     };
   });
   const cur = numbered.findIndex((n) => n.current);
@@ -403,6 +381,7 @@ function overview(
     route: numbered.length > 1 ? 'M' + xy.map((c) => c.join(' ')).join('L') : null,
     markers,
     pills,
+    regionFrame: withFrame ? { x: fx0, y: fy0, width: r1(fx1 - fx0), height: r1(fy1 - fy0) } : null,
     labels: OVERVIEW_LABELS.map((l) => ({ text: l.text, xy: p.project(l.at), sea: l.sea }))
       .filter((l) => inside(p, l.xy, v.fontSize * 3, v.fontSize))
       .map((l) => ({ text: l.text, x: l.xy[0], y: l.xy[1], sea: l.sea })),
@@ -410,39 +389,53 @@ function overview(
   };
 }
 
-function inset(numbered: NumberedPlace[], group: number[]): InsetView {
+function inset(members: NumberedPlace[]): InsetView {
   const v = VARIANTS.inset;
-  const members = group.map((i) => numbered[i]);
-  const bbox = insetBBox(members.map((n) => [n.place.lon, n.place.lat]));
-  const p = makeProjection(bbox, v.width);
+  const p = makeProjection(INSET_REGION, v.width);
   const raw = members.map((n) => {
     const [x, y] = p.project([n.place.lon, n.place.lat]);
     return { number: n.number, name: n.place.name, x, y, current: n.current };
   });
   const markers = spreadMarkers(raw, v.markerR * 2 + 4, p.width, p.height);
-  const regions = new Set(members.map((n) => n.place.region).filter(Boolean));
-  const countries = new Set(members.map((n) => n.place.country));
-  const title =
-    regions.size === 1 && members.every((n) => n.place.region)
-      ? [...regions][0]!
-      : countries.size === 1
-        ? COUNTRY_NAMES[[...countries][0]]
-        : 'México y Guatemala';
+  const hasMx = members.some((n) => n.place.country === 'MX');
+  const hasGt = members.some((n) => n.place.country === 'GT');
+  const title = hasMx && hasGt ? 'Chiapas y Guatemala' : hasMx ? 'Chiapas' : 'Guatemala';
   const cur = markers.find((m) => m.current);
-  const labels = INSET_LABELS.filter(
-    (l) => !(l.country && countries.has(l.country) && countries.size === 1),
-  )
-    .map((l) => ({ ...l, xy: p.project(l.at) }))
+  const here = cur
+    ? hereLabel(
+        markerBox(cur, v.markerR),
+        v.fontSize,
+        v.markerR,
+        markers.map((m) => markerBox(m, v.markerR)),
+        p,
+      )
+    : null;
+  const labels = INSET_LABELS.map((l) => ({ ...l, xy: p.project(l.at) }))
     .filter((l) => inside(p, l.xy, 6, v.fontSize))
     .map((l) => {
       // Beschriftung am Rand ganz ins Bild schieben
-      const half = (l.text.length * v.fontSize * 0.55) / 2 + 4;
+      const half = (l.text.length * v.fontSize * (l.sea ? 0.55 : 0.7)) / 2 + 4;
       return {
         ...l,
+        half,
         xy: [r1(Math.min(p.width - half, Math.max(half, l.xy[0]))), l.xy[1]] as [number, number],
       };
     })
     .filter((l) => markers.every((m) => Math.hypot(m.x - l.xy[0], m.y - l.xy[1]) > v.markerR * 2.5))
+    // keine Beschriftung unter dem Schild „Aquí estoy“
+    .filter(
+      (l) =>
+        !here ||
+        overlap(
+          {
+            x: l.xy[0] - l.half,
+            y: l.xy[1] - v.fontSize,
+            width: 2 * l.half,
+            height: 2 * v.fontSize,
+          },
+          here,
+        ) === 0,
+    )
     .map((l) => ({ text: l.text, x: l.xy[0], y: l.xy[1], sea: !!l.sea }));
   return {
     title,
@@ -455,16 +448,9 @@ function inset(numbered: NumberedPlace[], group: number[]): InsetView {
     route: markers.length > 1 ? 'M' + markers.map((m) => `${m.x} ${m.y}`).join('L') : null,
     markers,
     pills: [],
+    regionFrame: null,
     labels,
-    here: cur
-      ? hereLabel(
-          markerBox(cur, v.markerR),
-          v.fontSize,
-          v.markerR,
-          markers.map((m) => markerBox(m, v.markerR)),
-          p,
-        )
-      : null,
+    here,
   };
 }
 
@@ -482,13 +468,15 @@ export function buildRouteMap(places: Place[]): RouteMap {
     ...groupsIn(DESKTOP_BBOX, VARIANTS.desktop.width, VARIANTS.desktop.cluster),
     ...groupsIn(mobileBox, VARIANTS.mobile.width, VARIANTS.mobile.cluster),
   ]);
-  const insetIds = new Set(groups.flat().map((i) => places[i].id));
+  const insetIds = new Set(places.filter(inInsetRegion).map((p) => p.id));
   const numbered = numberPlaces(places, insetIds);
+  const members = numbered.filter((n) => n.inInset);
+  const hasInset = members.length > 0;
   return {
     places: numbered,
     current: numbered[numbered.length - 1],
-    desktop: overview(numbered, groups, DESKTOP_BBOX, VARIANTS.desktop),
-    mobile: overview(numbered, groups, mobileBox, VARIANTS.mobile),
-    insets: groups.map((g) => inset(numbered, g)),
+    desktop: overview(numbered, groups, DESKTOP_BBOX, VARIANTS.desktop, hasInset),
+    mobile: overview(numbered, groups, mobileBox, VARIANTS.mobile, hasInset),
+    inset: hasInset ? inset(members) : null,
   };
 }

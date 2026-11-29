@@ -7,6 +7,7 @@ import {
   buildRouteMap,
   clusterPoints,
   compressRanges,
+  inInsetRegion,
   makeProjection,
   numberPlaces,
   placeLabel,
@@ -14,20 +15,13 @@ import {
   DESKTOP_BBOX,
 } from '../../src/lib/map';
 
-const P = (
-  id: string,
-  lat: number,
-  lon: number,
-  country: 'MX' | 'GT' = 'MX',
-  region?: string,
-): Place => ({
+const P = (id: string, lat: number, lon: number, country: 'MX' | 'GT' = 'MX'): Place => ({
   id,
   name: id,
   lat,
   lon,
   country,
   arrived: '2026-11-23',
-  ...(region ? { region } : {}),
 });
 const fixture = YAML.parse(
   fs.readFileSync('tests/fixtures/content/places.yaml', 'utf8'),
@@ -54,7 +48,8 @@ describe('Routenkarte: Ortsliste und Nummerierung', () => {
     expect(map.desktop.route).toBeNull();
     expect(map.desktop.here).not.toBeNull();
     expect(map.mobile.here).not.toBeNull();
-    expect(map.insets).toEqual([]);
+    expect(map.inset).toBeNull();
+    expect(map.desktop.regionFrame).toBeNull();
     expect(map.places[0].inInset).toBe(false);
   });
 
@@ -100,39 +95,61 @@ describe('Routenkarte: Zusammenfassung naher Orte', () => {
     ).toEqual([]);
   });
 
-  it('Testroute: Chiapas, Yucatán und Guatemala werden zu Pillen mit Ausschnitt', () => {
+  it('Testroute: nahe Orte werden zu Pillen, nur Chiapas und Guatemala bekommen einen Ausschnitt', () => {
     const map = buildRouteMap(fixture);
     expect(map.desktop.pills.map((p) => p.label)).toEqual(['3–4', '5–7', '8–12']);
     expect(map.mobile.pills.map((p) => p.label)).toEqual(['3–4', '5–7', '8–12']);
-    expect(map.insets.map((i) => i.title)).toEqual(['Chiapas', 'Yucatán', 'Guatemala']);
-    const gt = map.insets[2];
-    expect(gt.markers.map((m) => m.number)).toEqual([8, 9, 10, 11, 12]);
+    // genau ein Ausschnitt, fest für Chiapas und Guatemala (nicht für Yucatán)
+    const gt = map.inset!;
+    expect(gt.title).toBe('Chiapas y Guatemala');
+    expect(gt.markers.map((m) => m.number)).toEqual([3, 4, 8, 9, 10, 11, 12]);
     expect(gt.markers.find((m) => m.current)?.number).toBe(12);
     expect(gt.here).not.toBeNull();
-    expect(gt.labels.map((l) => l.text)).toEqual(
-      expect.arrayContaining(['México', 'Belice', 'Honduras']),
-    );
-    expect(gt.labels.map((l) => l.text)).not.toContain('Guatemala');
-    // aktuelle Pille ist markiert, Rahmen markiert die vergrößerte Region
+    expect(gt.labels.map((l) => l.text)).toEqual(expect.arrayContaining(['México', 'Belice']));
+    // aktuelle Pille ist markiert; der Rahmen zeigt das vergrößerte Gebiet
     const pill = map.desktop.pills[2];
     expect(pill.current).toBe(true);
-    expect(pill.frame.width).toBeGreaterThan(0);
+    expect(map.desktop.regionFrame!.width).toBeGreaterThan(0);
+    expect(map.mobile.regionFrame!.width).toBeGreaterThan(0);
+    expect(gt.regionFrame).toBeNull();
     // einzeln stehende Orte bleiben Marker
     expect(map.desktop.markers.map((m) => m.number)).toEqual([1, 2]);
-    // Legende: Orte in Ausschnitten markiert
+    // Legende: Orte im Ausschnitt markiert
     expect(map.places.filter((p) => p.inInset).map((p) => p.number)).toEqual([
-      3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+      3, 4, 8, 9, 10, 11, 12,
     ]);
   });
 
-  it('Gruppen ohne gemeinsame Region heißen nach dem Land bzw. „México y Guatemala“', () => {
+  it('Ausschnitt: fester Bereich, Titel nach den Orten darin, keiner ohne Ort darin', () => {
+    expect(inInsetRegion({ lat: 16.74, lon: -92.64 })).toBe(true); // San Cristóbal
+    expect(inInsetRegion({ lat: 14.56, lon: -90.73 })).toBe(true); // Antigua
+    expect(inInsetRegion({ lat: 19.43, lon: -99.13 })).toBe(false); // Ciudad de México
+    expect(inInsetRegion({ lat: 20.97, lon: -89.59 })).toBe(false); // Mérida
+
+    const cdmx = P('cdmx', 19.43, -99.13);
+    const oaxaca = P('oaxaca', 17.07, -96.72);
+    expect(buildRouteMap([cdmx, oaxaca]).inset).toBeNull();
+    const sc = P('sc', 16.74, -92.64);
+    const gt = P('antigua', 14.56, -90.73, 'GT');
+    expect(buildRouteMap([cdmx, sc]).inset?.title).toBe('Chiapas');
+    expect(buildRouteMap([cdmx, gt]).inset?.title).toBe('Guatemala');
+    expect(buildRouteMap([cdmx, sc, gt]).inset?.title).toBe('Chiapas y Guatemala');
+    // schon der erste Ort im Gebiet löst den Ausschnitt aus
+    expect(buildRouteMap([cdmx, gt]).inset?.markers.map((m) => m.number)).toEqual([2]);
+  });
+
+  it('mehrfache Besuche: Ciudad de México zweimal und Antigua → zurück bleiben getrennte Nummern', () => {
     const map = buildRouteMap([
-      P('a', 19.4, -99.1),
-      P('b', 16.9, -89.9, 'GT'),
-      P('c', 17.0, -90.3, 'GT'),
-      P('d', 17.5, -91.0, 'MX'),
+      P('cdmx', 19.43, -99.13),
+      P('oaxaca', 17.07, -96.72),
+      P('cdmx-2', 19.43, -99.13),
+      P('antigua', 14.56, -90.73, 'GT'),
+      P('cdmx-3', 19.43, -99.13),
     ]);
-    expect(map.insets.map((i) => i.title)).toEqual(['México y Guatemala']);
+    expect(map.places.map((p) => p.number)).toEqual([1, 2, 3, 4, 5]);
+    expect(map.desktop.pills.map((p) => p.label)).toEqual(['1, 3, 5']);
+    expect(map.desktop.markers.map((m) => m.number)).toEqual([2, 4]);
+    expect(map.inset?.markers.map((m) => m.number)).toEqual([4]);
   });
 
   it('Orte im Ausschnitt überlappen nicht', () => {
@@ -204,7 +221,7 @@ describe('Routenkarte: Erzeugung', () => {
     );
     expect(box.x + box.width).toBeLessThanOrEqual(400);
     const map = buildRouteMap(fixture);
-    for (const view of [map.desktop, map.mobile, ...map.insets]) {
+    for (const view of [map.desktop, map.mobile, map.inset!]) {
       const h = view.here;
       if (!h) continue;
       expect(h.x).toBeGreaterThanOrEqual(0);
