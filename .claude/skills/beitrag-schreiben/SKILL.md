@@ -89,6 +89,15 @@ Text:
 ```
 
 - Ein Absatz im Entwurf = ein `<p>`. Keine Überschriften, keine Listen, keine Formatierung im Text.
+- **Leerzeile zwischen allen Absätzen (wichtig):** Zwei `<p>` direkt hintereinander exportiert Google
+  als Text nur mit **einem** Zeilenumbruch; der Import erkennt dann keinen neuen Absatz (nur eine
+  Leerzeile trennt Absätze). Darum zwischen **jeden** zwei Zeilen des Docs (`Ort:`, `Titel:`,
+  `Titelbild:`, `Text:` und alle Textabsätze) einen leeren Absatz **`<p><br></p>`** setzen. Nicht
+  `<p>&nbsp;</p>` (ergibt eine Zeile mit einem Leerzeichen, das im Original stehen bliebe). Der Export
+  liefert dann zwei Leerzeilen zwischen den Absätzen, wie in den von Hand geschriebenen Docs; die Seite
+  zeigt das als einen kleinen Absatzabstand. Am Ende kein leerer Absatz. Beim Prüfen (Schritt 5.4)
+  kontrollieren, dass zwischen den Absätzen Leerzeilen stehen (`download_file_content` mit
+  `exportMimeType: text/plain`).
 - Ohne Titelbild-Wunsch: `Titelbild: erstes Foto` (Standard der Seite).
 - Der Ort steht im Doc so, wie ihn der Autor nennt (er wird beim Import auf die Ortsliste abgebildet).
 - Spanische Sätze stehen im Text so, wie der Autor sie diktiert hat.
