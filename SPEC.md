@@ -22,7 +22,7 @@ keine Kommentare.
 | Entscheidung | Begründung |
 | --- | --- |
 | **Astro** (statisch, `output: 'static'`), nur `.astro`-Komponenten, kein UI-Framework | Erzeugt reines HTML/CSS, JavaScript nur wo nötig; Markdown/YAML gut handhabbar |
-| Eigener Beitrags-Loader (`src/lib/posts.ts`) statt Astro Content Collections | Volle Kontrolle über Originaltreue (Byte-Gleichheit), mit Vitest direkt testbar |
+| Eigener Beitrags-Loader (`src/lib/content.ts`) statt Astro Content Collections | Volle Kontrolle über Originaltreue (Byte-Gleichheit), mit Vitest direkt testbar |
 | Bilder: eigenes Skript mit **sharp**, HEIC über **heic-convert** | Metadaten bis auf die erlaubten Angaben entfernen, Größen erzeugen, Metadaten-Prüfung, keine Cloud-Dienste |
 | Tests: **Vitest** (Unit), **Playwright** (Browser), **axe-core** (Barrierefreiheit) | Standardwerkzeuge, laufen lokal und in GitHub Actions |
 | Formatierung: **Prettier** | Ein Werkzeug, wenig Abhängigkeiten |
@@ -95,30 +95,11 @@ tests/
 
 Alle internen Links und Ressourcen werden über den Basispfad gebildet (`src/lib/paths.ts`). Die
 Seite funktioniert unverändert unter `/` und unter Unterpfaden (getestet mit `/pr-preview/pr-1/`).
-Veröffentlicht wird nur unter `/` (siehe Abschnitt 8).
+Veröffentlicht wird nur unter `/` (siehe Abschnitt 7).
 
-## 5. Umsetzungsstand
+## 5. Datenmodell
 
-| Bereich | Pull-Request | Stand |
-| --- | --- | --- |
-| Grundgerüst, Dokumente, Test- und CI-Gerüst | 1 | umgesetzt |
-| Design und Startseite | 2 | umgesetzt (Karte und Reisetag folgen) |
-| Datenmodell, Beitrags-Parser | 2 | umgesetzt |
-| Beitragsseite, Zweisprachigkeit | 3 | umgesetzt (Fotogalerie folgt in PR 4) |
-| Fotos, Lightbox, Bildskript, Videos | 4 | umgesetzt |
-| Routenkarte, Ortsliste | 5 | umgesetzt |
-| Reisetag-Anzeige | 6 | umgesetzt |
-| PWA | 7 | umgesetzt |
-| Impressum, Datenschutz, noindex, Lizenzhinweise | 8 | umgesetzt |
-| Deployment (GitHub Actions) | 9 | umgesetzt |
-| Cross-Browser-Tests, manuelle Checkliste | 10 | umgesetzt |
-
-Alle Bereiche sind umgesetzt. Neue Funktionen werden hier ergänzt und im selben Pull-Request
-beschrieben, getestet und dokumentiert.
-
-## 6. Datenmodell
-
-### 6.1 Beiträge
+### 5.1 Beiträge
 
 Ein Beitrag ist ein Ordner `content/posts/JJJJMMTT-slug/` mit `index.md` (nur Frontmatter),
 `original.md` (Originaltext) und optional `photos/`. Format und Beispiel: [AGENTS.md › Beitragsformat](AGENTS.md#beitragsformat).
@@ -130,8 +111,8 @@ Ein Beitrag ist ein Ordner `content/posts/JJJJMMTT-slug/` mit `index.md` (nur Fr
 | ~~`date`~~ | – | **entfällt**: das Datum des Beitrags steht allein im Ordnernamen `JJJJMMTT-slug`; `date` im Frontmatter ist ein Build-Fehler |
 | `place` | nein | `id` aus `places.yaml`; fehlt der Ort, zeigt der Beitrag nur den Tag |
 | `cover` | nein | Titelbild: `file` eines Fotos aus `photos` (Beitragskarte, Vorschau, WhatsApp-Bild). Fehlt es, gilt das erste Foto. Die Reihenfolge der Fotos bleibt chronologisch, das Titelbild muss nicht das erste sein |
-| `coverGenerated` | nein | selbst gezeichnetes Titelbild: Dateiname (`.jpg`/`.png`/`.webp`) direkt im Beitragsordner, erzeugt mit `scripts/make-cover.mjs` (flache SVG-Zeichnung, als Quelle `cover.svg` im Beitragsordner eingecheckt und nie veröffentlicht → `cover.jpg`, 1600×1200, reproduzierbar: gleiche SVG, gleiches Bild). Nur als Vorschau (Beitragskarte, WhatsApp-Bild), **nicht** in `photos` und nicht in der Medienliste; ersetzt das Foto-Titelbild. Schließt `cover` aus (Build-Fehler). Alt-Text „Titelbild“ |
-| `photos[]` | nein | `file` (in `photos/`), `alt` (Pflicht; Standard `Foto N von M`, siehe 7.6), `caption` (optional), `motion` (optional: stumme Schleife eines Bewegtfotos, `.mp4` in `photos/`); höchstens 60 (Grenze gegen ein aufgeblähtes Repository, `MAX_PHOTOS`) |
+| `coverGenerated` | nein | selbst gezeichnetes Titelbild: Dateiname (`.jpg`/`.png`/`.webp`) direkt im Beitragsordner, erzeugt mit `scripts/make-cover.mjs` aus der eingecheckten, nie veröffentlichten Quelle `cover.svg` (1600×1200, reproduzierbar: gleiche SVG, gleiches Bild; Regeln: [AGENTS.md › Titelbild](AGENTS.md#titelbild-anweisung-im-google-doc)). Nur Vorschau (Beitragskarte, WhatsApp-Bild), **nicht** in `photos` und nicht in der Medienliste; ersetzt das Foto-Titelbild und schließt `cover` aus (Build-Fehler). Alt-Text „Titelbild“ |
+| `photos[]` | nein | `file` (in `photos/`), `alt` (Pflicht; Standard `Foto N von M`, siehe 6.6), `caption` (optional), `motion` (optional: stumme Schleife eines Bewegtfotos, `.mp4` in `photos/`); höchstens 60 (Grenze gegen ein aufgeblähtes Repository, `MAX_PHOTOS`) |
 | `clips[]` | nein | eigenes Video: `file` (`.mp4` in `clips/`, dazu `clips/<name>.jpg` als Standbild), `title` (Pflicht; Standard `Video N`), `width`, `height`, `duration` (trägt der Import ein); höchstens 20 (Grenze gegen ein aufgeblähtes Repository, `MAX_CLIPS`) |
 | `translation.source_sha256` | ja | SHA-256 von `original.md` |
 | `translation.segments[]` | ja | `lang` (`es`/`de`), `text` (wörtlicher Ausschnitt), `de` (nur bei `es`) |
@@ -151,46 +132,42 @@ Regeln (geprüft in `src/lib/content.ts` und `src/lib/translation.ts`, Build bri
   also steht der alphabetisch spätere oben), nie eine Uhrzeit. Soll die Reihenfolge stimmen, dem Slug eine
   Zahl voranstellen. Alle Beiträge eines Tages zeigen denselben Reisetag.
 
-### 6.2 Ortsliste `content/places.yaml`
+### 5.2 Ortsliste `content/places.yaml`
 
 Liste in Reihenfolge der Reise. Felder: `id`, `name` (spanisch), `lat`, `lon`, `country` (`MX`/`GT`),
 `arrived` (`JJJJ-MM-TT`, nicht vor dem vorherigen Ort). Nummer = Position in der
-Liste, der letzte Eintrag ist der aktuelle Ort. Zu Beginn nur „Ciudad de México“.
+Liste, der letzte Eintrag ist der aktuelle Ort.
 
-Beiträge dürfen außer der Reihe erscheinen (Sortierung der Beiträge nach dem Datum im Ordnernamen, siehe 6.1). Ein neuer Ort
+Beiträge dürfen außer der Reihe erscheinen (Sortierung der Beiträge nach dem Datum im Ordnernamen, siehe 5.1). Ein neuer Ort
 wird nach `arrived` einsortiert, nicht ans Ende gehängt; die Nummern späterer Orte rücken dann nach.
 
-### 6.3 Spanisch-Lernhilfe (außerhalb der Seite)
+### 5.3 Spanisch-Lernhilfe (außerhalb der Seite)
 
-Zu jedem Beitrag mit spanischen Passagen legt der Agent in Google Drive eine Lern-Datei an: ein Google
-Doc `Lernhilfe-<ordner>` im Drive-Unterordner des Beitrags (korrigierte Fassung, Fehler mit Erklärung,
-Stilvorschläge, Grammatik) und pflegt das Sammel-Doc `Lernhilfe-Übersicht` im Hauptordner (nach Beitragsdatum sortiert; Fehler je
-Kategorie und Beitrag, Wiederholungsfehler). Sie gehört nicht ins Repository, nicht auf die Seite und
-verändert `original.md` nicht. Rein deutsche Beiträge bekommen keine. `¿` und `¡` am Anfang werden in der korrigierten Fassung still gesetzt (nicht markiert) und sonst nie erwähnt, gezählt oder erklärt (Wunsch des Autors). Einzelheiten, Kategorien und
-Die Lern-Datei liegt im selben Drive-Ordner wie die Medien; Dateien mit Präfix `Lernhilfe-` (und
-`tmp-`) sind nie Medien oder Beitragstext und werden bei Änderungen am Beitrag ignoriert. Wird der Text
-eines bestehenden Beitrags geändert, werden Lern-Datei und Übersicht neu aufgebaut (Zählung ersetzt,
-nicht addiert); bei geänderten Medien bleibt die Lern-Datei unverändert. Ablauf:
-[AGENTS.md › Bestehenden Beitrag ändern](AGENTS.md#bestehenden-beitrag-ändern-medien-oder-text). Regeln: [AGENTS.md › Spanisch-Lernhilfe](AGENTS.md#spanisch-lernhilfe-lern-datei-in-google-drive).
+Zu jedem Beitrag mit spanischen Passagen legt der Agent in Google Drive ein Google Doc
+`Lernhilfe-<ordner>` im Drive-Unterordner des Beitrags an und pflegt das Sammel-Doc `Lernhilfe-Übersicht`
+im Hauptordner (nach Beitragsdatum sortiert). Beide gehören nicht ins Repository, nicht auf die Seite und
+verändern `original.md` nicht; rein deutsche Beiträge bekommen keine. `¿` und `¡` am Anfang werden in der
+korrigierten Fassung still gesetzt (nicht markiert) und sonst nie erwähnt, gezählt oder erklärt (Wunsch
+des Autors). Dateien mit Präfix `Lernhilfe-` (und `tmp-`) sind nie Medien oder Beitragstext. Wird der Text
+eines bestehenden Beitrags geändert, werden Lern-Datei und Übersicht neu aufgebaut (Zählung ersetzt, nicht
+addiert); bei geänderten Medien bleibt die Lern-Datei unverändert. Inhalt, Kategorien und Ablauf:
+[AGENTS.md › Spanisch-Lernhilfe](AGENTS.md#spanisch-lernhilfe-lern-datei-in-google-drive) und
+[AGENTS.md › Bestehenden Beitrag ändern](AGENTS.md#bestehenden-beitrag-ändern-medien-oder-text).
 
+### 5.4 Beitrag aus Diktat (außerhalb der Seite)
 
-### 6.4 Beitrag aus Diktat (außerhalb der Seite)
-
-Der Autor kann einen Beitrag diktieren (Spracheingabe der App, Text). Der Skill `beitrag-schreiben`
-glättet das Diktat im Schreibstil des Autors, zeigt den Entwurf im Chat und legt ihn erst nach dem Go
-des Autors als Google Doc `Beitrag` in einem neuen Drive-Unterordner `JJJJMMTT-slug` ab. Das Doc hat
-dieselben Kopfzeilen wie jedes Beitrags-Doc (`Ort:`, `Titel:`, `Titelbild:`, dann `Text:`). Das Datum
-steht nicht im Doc, sondern nur im Namen des Unterordners. Ort, Datum, Titel und Titelbild fragt der Agent ab, wenn der Autor sie nicht nennt; er rät
-nie. Nichts wird erfunden. Spanische Sätze des Autors bleiben wörtlich und unkorrigiert, Rechtschreibung
-im Deutschen wird korrigiert. Der Stilleitfaden (Google Doc `Schreibstil-Leitfaden` im Drive-Hauptordner)
-liegt **nur in Drive**, weil das Repository öffentlich ist. Der Import auf die Seite geschieht später
-mit dem Skill `neuer-beitrag` wie bei jedem Doc; im Repository entsteht bis dahin nichts. Regeln:
+Der Autor kann einen Beitrag diktieren (Text der Spracheingabe). Der Skill `beitrag-schreiben` glättet das
+Diktat im Schreibstil des Autors, zeigt den Entwurf im Chat und legt ihn erst nach dem Go des Autors als
+Google Doc `Beitrag` in einem neuen Drive-Unterordner `JJJJMMTT-slug` ab (Kopfzeilen `Ort:`, `Titel:`,
+`Titelbild:`, dann `Text:`; das Datum steht nur im Ordnernamen). Nichts wird erfunden oder geraten,
+spanische Sätze des Autors bleiben unkorrigiert. Der Stilleitfaden (Google Doc `Schreibstil-Leitfaden`)
+liegt **nur in Drive**, weil das Repository öffentlich ist. Der Import auf die Seite geschieht später mit
+dem Skill `neuer-beitrag`; im Repository entsteht bis dahin nichts. Regeln:
 [AGENTS.md › Beitrag aus Diktat schreiben](AGENTS.md#beitrag-aus-diktat-schreiben-skill-beitrag-schreiben).
 
+## 6. Design
 
-## 7. Design
-
-### 7.1 Farben (Kontrast mindestens 4,5:1 für normalen Text)
+### 6.1 Farben (Kontrast mindestens 4,5:1 für normalen Text)
 
 <!-- colors:start -->
 | Name | Wert | Verwendung |
@@ -210,7 +187,7 @@ mit dem Skill `neuer-beitrag` wie bei jedem Doc; im Repository entsteht bis dahi
 
 Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftungen den dunkleren Ton `pink-text`.
 
-### 7.2 Formen und Schrift
+### 6.2 Formen und Schrift
 
 - Karten und Fotorahmen: 2px Rahmen in `ink`, harter Schatten `6px 6px 0 #2B1D16`, keine weichen
   Schatten, keine Farbverläufe, Radius 14px.
@@ -227,7 +204,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
 - Fokus: 3px Umriss in `turquoise-dark`. Touch-Ziele mindestens 44px. `prefers-reduced-motion` schaltet
   Bewegungen ab.
 
-### 7.3 Alle Seiten
+### 6.3 Alle Seiten
 
 1. **Papel-Picado-Wimpelrand** ganz oben: eigenes SVG-Muster, Fähnchen in Pink, Marigold, Türkis und
    Terrakotta mit kleinen Löchern, an einer Schnur, über die volle Breite (dekorativ, `aria-hidden`).
@@ -242,21 +219,13 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
    vorbehalten.`, Links zu Impressum, Datenschutz, Lizenzhinweise (PR 8). Kein Link „Über das Projekt“.
 4. Sprunglink „Zum Inhalt springen“ für Tastaturnutzer.
 
-### 7.4 Startseite
+### 6.4 Startseite
 
 - **Titelbereich** ohne Überschrift und ohne Titelfoto. Ab 900px schwimmt die Routenkarte rechts
   (`float: right`, 7 von 12 Teilen, 40px Abstand, oben bündig mit dem gelben Kasten). Der Text
   umfließt sie: Zeilen neben der Karte bleiben links, Zeilen unterhalb der Karte laufen über die
   volle Breite (kein Weißraum neben langem Text). Links der gelbe Kasten mit dem Text ¡Bienvenido / Willkommen! (Marigold, Rahmen, Schatten),
-  darunter der Begrüßungstext („¡Hola! Schön, dass du hier bist. Dies ist
-  mein Versuch eines Reiseblogs. Und zugleich ein Versuch, mein Spanisch durch Schreiben zu festigen. Mit
-  Beiträgen mal auf Spanisch (und inklusive aller Anfängerfehler), aber auch mal auf Deutsch, je nach Lust und
-  Laune. Und keine Sorge, falls tú no hablas español: Die deutsche Übersetzung steht immer daneben.“,
-  dann in eigenem Absatz „Ich möchte hier festhalten, was ich unterwegs erlebe, und euch ein bisschen daran
-  teilhaben lassen, von den kleinen Alltagsmomenten bis zu den großen Highlights.“, dann in eigenem Absatz „Wer mich
-  besser kennt, weiß aber auch, dass ich nicht wirklich ein Social-Media-Typ bin. Von daher weiß ich noch nicht, ob ich
-  hier wirklich regelmäßig schreiben werde. Schauen wir einfach mal, was die nächsten Wochen bringen werden :)“,
-  dann wieder in eigenem Absatz „¡Viel Spaß beim Lesen und hasta pronto!“ und „Fabian“) in Textgröße (`--fs-text`), darunter der Knopf „Neuesten Beitrag
+  darunter der Begrüßungstext (Wortlaut in `src/pages/index.astro`: vier Absätze, vom „¡Hola!“ bis „¡Viel Spaß beim Lesen und hasta pronto!“ und „Fabian“) in Textgröße (`--fs-text`), darunter der Knopf „Neuesten Beitrag
   lesen“ (Extra-Abstand zum Text: 28px am Handy, ab 900px 32px)
   und darüber die Reisetag-Anzeige (beide untereinander, unter dem Text). Die Routenkarte (`#ruta`) steht
   im HTML vor dem gelben Kasten, damit sie schwimmen kann. Unter 900px alles untereinander
@@ -278,7 +247,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   Link auf `https://palabrita.fabiankonig.de` (`target="_blank" rel="noopener"`). Unter 600px bricht
   der Knopf unter den Text.
 
-### 7.5 Beitragsseite (`/entradas/<ordner>/`)
+### 6.5 Beitragsseite (`/entradas/<ordner>/`)
 
 - Titel (`h1`, Fraunces, `--fs-title`), optional `titleDe` darunter,
   Zeile „Ort · Tag X · Datum“ (ohne Ort nur Tag und Datum; vor Reisebeginn nur das Datum). Am Handy
@@ -325,7 +294,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   Der Knöpfe-Block hat `aria-label="Weitere Beiträge"` und `rel="prev"`/`rel="next"`.
 - Zuletzt der Link „← Alle Beiträge“ (zur Startseite `#entradas`), unter den Navigationsknöpfen.
 
-### 7.6 Fotos und Lightbox
+### 6.6 Fotos und Lightbox
 
 - **Bildskript** `scripts/images.mjs` (läuft bei `npm run build` und `npm run dev` vor Astro):
   verarbeitet nur Fotos, die im Frontmatter stehen (nicht verlinkte Dateien werden nie veröffentlicht),
@@ -336,7 +305,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   Dateinamen enthalten einen Inhalts-Hash (`<name>-<hash>-<größe>.webp`), daher dauerhaft
   zwischenspeicherbar. Zwischenspeicher `.cache/media/`, Ausgabe `public/media/`, Manifest
   `.cache/media-manifest.json` (Maße für `width`/`height`, `info` = Kamera-Textzeile, nur wenn das
-  Foto Kameraangaben hat). Das Manifest enthält auch `clips` (Video und Standbild, siehe 7.7).
+  Foto Kameraangaben hat). Das Manifest enthält auch `clips` (Video und Standbild, siehe 6.7).
 - **Prüfung:** Nach der Verarbeitung und nach `astro build` werden alle Bilder im Ausgabeordner auf
   EXIF, XMP und IPTC geprüft (sharp-Metadaten und Byte-Marker); HEIC/TIFF/RAW dürfen nicht
   veröffentlicht werden. Jeder Fund bricht den Build ab. Ausnahme: Das große Bild (`*-1600.webp`)
@@ -375,8 +344,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   „Corporation“ entfallen; Modellkürzel wie `SM-S918B` stehen unverändert da);
   Blende `f/1,8` (deutsches Komma, ohne überflüssige Null: `f/2`); Verschlusszeit `1/250 s` bzw. `2,5 s`;
   `ISO 100`; Brennweite `6,8 mm (24 mm KB)` (echte Brennweite, Kleinbild-Äquivalent in Klammern, nur
-  wenn es sich unterscheidet; fehlt die echte, `24 mm KB`). Bestehende Fotos ohne Kameraangaben
-  bekommen kein Feld; sie werden erst durch einen neuen Import aus den Originalen damit ausgestattet.
+  wenn es sich unterscheidet; fehlt die echte, `24 mm KB`).
 - **Profilfoto:** `content/profile.(jpg|png|webp|heic)` → quadratisch 240 und 132 px (3× für 76/44 px, WebP Qualität 92),
   sonst Platzhalter.
 - **Galerie:** Raster `.media-grid` (global.css, gemeinsam mit den Videos) mit fester Spaltenzahl:
@@ -393,33 +361,31 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   blättert auch zu ihnen; sie laden erst, wenn sie sichtbar werden (Lazy Loading, `display: none`).
 - **Lightbox:** `<dialog>` mit `showModal()` (Seite dahinter inaktiv), füllt den Bildschirm
   (`position: fixed; inset: 0`, kein `100vh`), Safe-Area-Abstände für iPhone. Zähler „3 / 12“,
-  Knöpfe Schließen/Vor/Zurück (48px; die Pfeile Vor/Zurück unter 700 px Breite nur 32px, damit sie weniger vom Foto verdecken), Tastatur Esc/←/→, Wischen (Pointer-Events, mind. 50px
-  waagerecht), Klick auf den Hintergrund schließt. Große Version wird erst beim Öffnen geladen,
-  Nachbarbilder vorgeladen. Fokus startet auf „Schließen“ und kehrt zum Foto zurück.
-  **Kamera-Kasten:** Unter dem weiß umrandeten Foto (außerhalb des Rahmens, Abstand `10px`) steht die
-  Kamera-Textzeile (`data-info` am Link, Text vom Build) in einem eigenen schwarzen Kasten mit weißer
-  Schrift, schmalem weißem Rand (`1px`) und abgerundeten Ecken. Er ist zentriert, nur so breit wie
-  sein Text und nie breiter als das Foto (zentriert, `0.9rem`; unter 700 px Breite `0.65rem` mit weniger
-  Innenabstand). Ist der Text länger, bricht er um, aber **nur zwischen den Angaben** (Kamera, Blende,
-  Verschlusszeit, ISO, Brennweite; `lightbox.ts` teilt die Zeile in `.lightbox__info-part` mit
-  `display: inline-block`, der Mittelpunkt bleibt am Ende des vorherigen Stücks, der Text ändert sich
-  nicht); eine Angabe wie „6,8 mm (24 mm KB)“ wird nie getrennt, außer sie ist allein breiter als der
-  Kasten. Die Foto-Höhe ist Bühne minus Kasten (samt Abstand) minus Bildunterschrift; `lightbox.ts`
-  misst die Zeile `[data-info-row]` und setzt `--reserve` (gemessen von der vollen Foto-Größe aus,
-  neu nach dem Laden des Fotos). Ohne Kameraangaben entfällt der Kasten; die Bildunterschrift steht
-  ganz unten, unter dem Kasten. Der Textblock steht mittig unter dem Foto (höchstens 60 Zeichen breit), der
-  Text darin ist **linksbündig** (`text-align: left`, auch am Computer und am Handy hochkant). Sie ist höchstens 30 % der Bühnenhöhe hoch (`max-height: 30cqh`); längere Texte scrollen
-  (`overflow-y: auto`), damit das Foto nicht kleiner wird. Am Handy hochkant (unter 700 px Breite) ist sie so breit wie das Foto (`--photo-w`, setzt `lightbox.ts`), der Text beginnt links bündig mit
-  der Fotokante, die Schrift ist `0.9rem` (Computer: `1.0625rem`); die Pfeil-Knöpfe stehen auf halber Höhe des Fotos und liegen so nicht über dem Text. Als Scroll-Hinweis (Handys zeigen keinen Scrollbalken) blendet ein weicher Verlauf (`mask-image`, 28 px,
-  `--fade-top`/`--fade-bottom` setzt `lightbox.ts`) oben und unten den Text aus, solange dort noch Text verborgen ist; bei kurzem Text oder am Ende entfällt er. Die Pfeil-Knöpfe stehen immer auf halber Höhe des Fotos
-  (nicht des Bildschirms; `lightbox.ts` setzt `--nav-top` nach jedem Layout).
+  Knöpfe Schließen/Vor/Zurück (mind. 48px; Vor/Zurück unter 700 px Breite kleiner, damit sie weniger vom
+  Foto verdecken), Tastatur Esc/←/→, Wischen (Pointer-Events), Klick auf den Hintergrund schließt. Große
+  Version wird erst beim Öffnen geladen, Nachbarbilder vorgeladen. Fokus startet auf „Schließen“ und kehrt
+  zum Foto zurück. Die Pfeil-Knöpfe stehen immer auf halber Höhe des Fotos (nicht des Bildschirms;
+  `lightbox.ts` setzt `--nav-top` nach jedem Layout).
+  **Kamera-Kasten:** Unter dem weiß umrandeten Foto (außerhalb des Rahmens) steht die Kamera-Textzeile
+  (`data-info` am Link, Text vom Build) in einem eigenen schwarzen, zentrierten Kasten mit weißer Schrift
+  und schmalem weißem Rand, nur so breit wie sein Text und nie breiter als das Foto. Ist der Text länger,
+  bricht er um, aber **nur zwischen den Angaben** (Kamera, Blende, Verschlusszeit, ISO, Brennweite;
+  `lightbox.ts` teilt die Zeile in `.lightbox__info-part`); eine Angabe wie „6,8 mm (24 mm KB)“ wird nie
+  getrennt, außer sie ist allein breiter als der Kasten. Die Foto-Höhe ist Bühne minus Kasten minus
+  Bildunterschrift; `lightbox.ts` misst die Zeile `[data-info-row]` und setzt `--reserve` (neu nach dem
+  Laden des Fotos). Ohne Kameraangaben entfällt der Kasten. Die **Bildunterschrift** steht ganz unten,
+  unter dem Kasten, mittig (höchstens 60 Zeichen breit), der Text darin **linksbündig**. Sie ist höchstens
+  30 % der Bühnenhöhe hoch (`max-height: 30cqh`); längere Texte scrollen, damit das Foto nicht kleiner
+  wird. Als Scroll-Hinweis blendet ein weicher Verlauf (`mask-image`, `--fade-top`/`--fade-bottom` setzt
+  `lightbox.ts`) oben und unten den Text aus, solange dort noch Text verborgen ist. Am Handy hochkant
+  (unter 700 px Breite) ist sie so breit wie das Foto (`--photo-w`, setzt `lightbox.ts`) und beginnt
+  bündig mit der Fotokante.
   **Handy quer** (`@media (orientation: landscape) and (max-height: 500px)`): Zähler und Schließen-Knopf
-  schweben über dem Foto (kein Platz für eine eigene Zeile), die Bühne ist eine Zeile und die
-  Bildunterschrift steht rechts neben dem Foto in `0.9rem` (höchstens 36 Zeichen oder 30 % der Breite, `lightbox.ts`
-  zählt ihre Höhe dann nicht zu `--reserve`), der Kamera-Kasten bleibt unter dem Foto in `0.65rem`. Das Foto
-  nutzt so fast die ganze Bildschirmhöhe. **Untergrenze:** Das Foto wird nie niedriger als 40 % der
-  Bühnenhöhe (`max-height: max(40cqh, …)`); sonst schrumpfte ein schmales Foto in einer Spirale (schmaleres Foto,
-  mehr Zeilen im Kasten, weniger Höhe, noch schmaleres Foto) auf wenige Pixel.
+  schweben über dem Foto (kein Platz für eine eigene Zeile), die Bildunterschrift steht rechts neben dem
+  Foto (zählt dann nicht zu `--reserve`), der Kamera-Kasten bleibt unter dem Foto. Das Foto nutzt so fast
+  die ganze Bildschirmhöhe. **Untergrenze:** Das Foto wird nie niedriger als 40 % der Bühnenhöhe
+  (`max-height: max(40cqh, …)`); sonst schrumpfte ein schmales Foto in einer Spirale (schmaleres Foto, mehr
+  Zeilen im Kasten, weniger Höhe, noch schmaleres Foto) auf wenige Pixel.
   **Vollbild:** Am Handy bleibt sonst die Adresszeile des Browsers stehen (die Seite hinter der Großansicht
   ist gesperrt und kann nicht scrollen, also klappt sie nicht ein). Darum startet `lightbox.ts` beim Öffnen
   **automatisch** `document.documentElement.requestFullscreen()` (im Klick, als Nutzergeste), aber nur auf
@@ -446,7 +412,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   jederzeit selbst setzen.
 - **Beitragskarte:** Titelbild (3:2, Vorschaubild) und Fotoanzahl.
 
-### 7.7 Videos
+### 6.7 Videos
 
 Alle Videos sind eigene Clips (`clips:`, Komponente `Videos.astro`, Klasse `.clip`):
 
@@ -461,7 +427,7 @@ Alle Videos sind eigene Clips (`clips:`, Komponente `Videos.astro`, Klasse `.cli
   kleine Standbild (etwa 15 bis 60 KB). Schließen per Knopf, Esc oder Klick auf den Hintergrund
   hält das Video an und gibt die Datei frei; der Fokus kehrt zur Kachel zurück. Ohne JavaScript öffnet
   der Link das MP4 im Player des Browsers. Der `title` steht im Fenster und im `aria-label`, nicht
-  unter der Kachel. Mehr als 2 Reihen: Knopf „Mehr anzeigen“ wie bei den Fotos (siehe 7.6).
+  unter der Kachel. Mehr als 2 Reihen: Knopf „Mehr anzeigen“ wie bei den Fotos (siehe 6.6).
 - Der Service Worker fasst Videos und Range-Anfragen nie an (`shouldHandle` lehnt `.mp4` ab):
   Videos werden gestreamt und nie vorab zwischengespeichert. GitHub Pages liefert Teilabrufe
   (Range); der Testserver `scripts/serve.mjs` tut das ebenfalls.
@@ -474,10 +440,10 @@ Alle Videos sind eigene Clips (`clips:`, Komponente `Videos.astro`, Klasse `.cli
   (`scripts/lib/captured.mjs`): Foto EXIF `DateTimeOriginal` (+ `SubSecTimeOriginal`), dann
   `DateTimeDigitized`/`DateTime`; Video `creation_time` im Container (ffprobe); sonst ein Zeitstempel im
   Dateinamen (`PXL_20261124_153012345`, `IMG_20261124_153012`). Gleiche Zeit: nach Dateiname; Dateien ohne
-  Zeit stehen am Ende der Gruppe. Das Titelbild ist davon getrennt: Es steht im Feld `cover` (siehe 6.1)
+  Zeit stehen am Ende der Gruppe. Das Titelbild ist davon getrennt: Es steht im Feld `cover` (siehe 5.1)
   und ändert die Reihenfolge nicht; ohne `cover` gilt `photos[0]`; mit `coverGenerated` ist kein Foto Titelbild. `node scripts/import-media.mjs --times <ordner>` zeigt nur die Zeiten, ohne zu schreiben.
   Fotos: JPEG Qualität 85, lange Seite höchstens 1600 px, ohne Metadaten bis auf die erlaubten
-  Angaben (Kamera, Aufnahmezeit, Standort) und Farbprofil (siehe 7.6), `photos/NN.jpg`.
+  Angaben (Kamera, Aufnahmezeit, Standort) und Farbprofil (siehe 6.6), `photos/NN.jpg`.
   **Android-Bewegtfotos** (Motion Photo: JPEG mit angehängtem MP4, erkennbar an `*.MP.jpg`; `extractMotionVideo`
   liest XMP `Item:Semantic="MotionPhoto"` mit `Item:Length` bzw. das ältere `MicroVideoOffset`) werden zu
   Foto **plus** stummer Schleife `photos/NN.mp4` (gleiche Umwandlung wie Videos, ohne Ton; das Foto
@@ -498,7 +464,7 @@ Alle Videos sind eigene Clips (`clips:`, Komponente `Videos.astro`, Klasse `.cli
 
 YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis auf `clips`).
 
-### 7.8 Routenkarte (`src/lib/map.ts`, `src/lib/geo.ts`, `RouteMap.astro`)
+### 6.8 Routenkarte (`src/lib/map.ts`, `src/lib/geo.ts`, `RouteMap.astro`)
 
 - Wird bei jedem Build **aus `content/places.yaml` erzeugt**, keine externen Kartendienste.
   Umrisse von México, Guatemala und den Nachbarländern sind selbst erstellte, grobe Polygone
@@ -538,7 +504,7 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
   einspaltig.
 - Barrierefreiheit: Jede Karte ist ein `role="img"` mit Beschreibung; die Legende enthält alle Informationen.
 
-### 7.9 Reisetag-Anzeige (`src/lib/travelDay.ts`, `TravelDay.astro`)
+### 6.9 Reisetag-Anzeige (`src/lib/travelDay.ts`, `TravelDay.astro`)
 
 - Startseite, **über** dem Knopf „Neuesten Beitrag lesen“. Wird bei **jedem Seitenaufruf im Browser**
   berechnet (kleines Modul-Skript), mit dem heutigen Datum in der Zeitzone `America/Mexico_City`
@@ -552,7 +518,7 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
 - Ohne JavaScript: „Reise vom 23. November 2026 bis 2. Februar 2027“.
 - Beitragskarten und Beitragsseiten zeigen den Reisetag des Beitragsdatums (gleiche Funktion).
 
-### 7.10 Progressive Web App (Zusatz, darf die Seite nie kaputtmachen)
+### 6.10 Progressive Web App (Zusatz, darf die Seite nie kaputtmachen)
 
 - **Manifest** `manifest.webmanifest` (aus `src/lib/pwa.ts`): Name, Kurzname „Viaje MX·GT“, alle Pfade
   relativ (`start_url`/`scope`/`id` = `./`), `display: standalone`, `theme_color`/`background_color`
@@ -576,7 +542,7 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
   meldet sich dort selbst ab.
 - Registrierung über ein kleines Inline-Skript nach `load`; Fehler werden ignoriert.
 
-### 7.11 Datenschutz, Suchmaschinen, rechtliche Seiten, Lizenzen
+### 6.11 Datenschutz, Suchmaschinen, rechtliche Seiten, Lizenzen
 
 - **Jede Seite** (auch 404 und Vorschauen): `<meta name="robots" content="noindex, nofollow, noimageindex">`,
   `<meta name="copyright">` und die Copyright-Zeile im Fußbereich, Links zu Impressum, Datenschutz,
@@ -587,8 +553,7 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
   `og:description`, `og:url`, `og:image` (absolute URL aus `SITE_URL` + Basispfad), Breite/Höhe/Alt.
   Beiträge mit Fotos: Titelbild als 1200×630-JPEG; sonst `public/og-default.jpg` (erzeugt mit
   `scripts/make-og.mjs` aus eigenem Design und den eigenen Schriften).
-  Hinweis: `robots.txt` sperrt alles. WhatsApp erzeugt Link-Vorschauen auf dem Gerät des Absenders;
-  sollte die Vorschau trotzdem fehlen, bewusst entscheiden, ob eine Ausnahme nötig ist (TODO.md).
+  `robots.txt` sperrt alles; die Vorschau funktioniert trotzdem (WhatsApp erzeugt sie auf dem Gerät des Absenders).
 - **Impressum** (`/impressum/`): Angaben nach § 5 DDG und § 18 Abs. 2 MStV aus `src/config.ts`
   (Name, Anschrift, E-Mail wie bei Palabrita), Haftung für Inhalte (§§ 7–10 DDG) und Links. **Datenschutz** (`/datenschutz/`): passend zur Technik (GitHub Pages inkl.
   IP-Adressen und USA/DPF, keine Cookies/Analyse, Service-Worker-Speicher auf dem Gerät, selbst
@@ -604,7 +569,7 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
   HTML-Validierung (html-validate, `.htmlvalidate.json`), Seitengewicht der Startseite ohne Fotos
   höchstens 260 KB.
 
-## 8. Deployment
+## 7. Deployment
 
 - **Quelle von GitHub Pages: „GitHub Actions“** (vom Autor so eingestellt). Eigene Domain
   `viaje.fabiankonig.de` und „Enforce HTTPS“ sind in den Pages-Einstellungen gesetzt; DNS:
@@ -628,13 +593,12 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
   und gebaute Seite wurden entfernt, der Autor kann ZIP-Dateien am Handy nicht öffnen). Bei einem
   Fehlschlag wird der Playwright-Bericht (7 Tage) hochgeladen. Das Aussehen prüft der Agent vor dem
   PR per Screenshot und beschreibt es im PR.
-- **Keine Vorschau-Seiten** unter `/pr-preview/` (Entscheidung des Autors: Die bewährte Action
-  rossjrw/pr-preview-action unterstützt die Pages-Quelle „GitHub Actions“ nicht). Der Code bleibt
-  unterpfadfähig, falls das später gewünscht ist.
-- **Merges nur per Squash**, nur grün (Branch-Schutz, TODO.md). Abhängigkeiten aktuell (Dependabot).
+- **Keine Vorschau-Seiten** unter `/pr-preview/` (Entscheidung des Autors). Der Code bleibt unterpfadfähig; die
+  Test-Variante läuft unter `/pr-preview/pr-1/`.
+- **Merges nur per Squash**, nur grün (Branch-Schutz, siehe AGENTS.md › Deployment). Abhängigkeiten aktuell (Dependabot).
 - Grenzen: Dateien höchstens 100 MiB, Repository möglichst unter 1 GB, veröffentlichte Seite unter 1 GB.
 
-## 9. Browser- und Geräteunterstützung
+## 8. Browser- und Geräteunterstützung
 
 Ziel: aktuelle und vorherige Hauptversion aller gängigen Browser, Breiten 320–2560px, Hoch- und
 Querformat, Zoom bis 200 %, vergrößerte Systemschrift. Nur breit unterstützte Web-Funktionen
@@ -660,15 +624,15 @@ JavaScript braucht es nur für Schalter, Lightbox, Reisetag und PWA (Videos lauf
 Breiten 320, 390, 768, 1280, 1920, 2560px, Zoom 200 % und vergrößerte Schrift werden in Chromium
 geprüft (Layout-Tests), die Handy-Profile decken Touch und Geräte-Viewport ab.
 
-## 10. Tests
+## 9. Tests
 
-Befehle: [AGENTS.md › Tests](AGENTS.md#tests). Jede neue Funktion bekommt einen Test. Welche Tests die CI im Pull-Request ausführt, hängt von den geänderten Dateien ab (Abschnitt 8, `ci.yml`); der nächtliche Lauf deckt alles ab.
+Befehle: [AGENTS.md › Tests](AGENTS.md#tests). Jede neue Funktion bekommt einen Test. Welche Tests die CI im Pull-Request ausführt, hängt von den geänderten Dateien ab (Abschnitt 7, `ci.yml`); der nächtliche Lauf deckt alles ab.
 
 | Bereich | Wo | Was |
 | --- | --- | --- |
 | Lint | `npm run lint` | Prettier, eingecheckte-aber-ignorierte Dateien, THIRD-PARTY-NOTICES aktuell, kein starkes Copyleft |
 | Sicherheit | CI | `npm audit --audit-level=moderate` |
-| Unit | `tests/unit` (Vitest) | Pfade, Datumshilfen, Reisetag (vor Start, Tag 1, Tag 72, 3.2., danach, Monats-/Jahreswechsel, Zeitzonengrenzen), Ortsliste/Nummerierung, Zusammenfassung naher Orte, fester Ausschnitt, mehrfache Besuche, Kartenerzeugung, Beitrags-Parser (gemischt, nur Spanisch, nur Deutsch), Frontmatter-Prüfung (Pflichtfelder, Ort existiert, Fotos existieren, max. 60 Fotos und 20 Videos), Bild-Pipeline (GPS rein → ohne Metadaten raus, Größe, Drehung, HEIC, Abbruch), Kameraangaben (Positivliste: erlaubte Werte bleiben, GPS/Seriennummer/Besitzer nie; Textzeile: Reihenfolge, fehlende Angaben, Formate; Prüfung nur im großen Bild), Medien-Import (Reihenfolge nach Aufnahmezeit, Foto und Video verkleinern, Standort entfernen, Ton behalten, Hochformat, Nummerierung, Bewegtfoto → Foto + Schleife; nur mit ffmpeg), Skill `neuer-beitrag` (vorhanden, verweist auf existierende AGENTS-Abschnitte), Videos im Bildskript (Manifest, Standort-Abbruch), Größenprüfung der Seite, PWA-Logik (Videos nie über den Service Worker), Lizenzen, SPEC↔Code (Versionen, Farben, Texte, Workflows) |
+| Unit | `tests/unit` (Vitest) | je ein Testmodul pro Logikbereich: Pfade, Datumshilfen, Reisetag (Grenzfälle, Zeitzone), Ortsliste und Karte, Beitrags-Parser und Frontmatter-Prüfung, Bild-Pipeline, Kameraangaben (Positivliste), Medien-Import (nur mit ffmpeg), Titelbild, PWA-Logik, Größenprüfung, CI-Testumfang, Skills (vorhanden, verweisen auf existierende AGENTS-Abschnitte), Lizenzen, SPEC↔Code (Versionen, Farben, Texte, Workflows) |
 | Build | `npm run build` | Bildskript mit Metadaten-Prüfung (Fotos: nur erlaubte Angaben, Videos: kein Standort), Größe der Seite (Warnung/Fehler), HTML-Validierung, interne Links, erlaubte externe Links, noindex/Copyright/og:image je Seite, Seitengewicht |
 | Browser | `tests/e2e` (Playwright) | Smoke (keine Konsolenfehler, keine fehlgeschlagenen oder Drittanbieter-Anfragen), Startseite, Beitragsseite, Originaltreue (byte-gleich), Schalter, Lightbox (Maus, Tastatur, Wischen), Videos (keine Anfrage vor Klick; Clips: Standbild vorab, Video erst nach „Play“, Ton nicht stumm, Teilabrufe, ohne JavaScript), Bewegtfotos (unsichtbar und ungeladen bis zum Hineinscrollen, stumm, „Bewegung reduzieren“ und ohne JavaScript nur Standbild), Karte (Pillen, fester Ausschnitt Chiapas/Guatemala, spaltenweise Legende, Markergröße am Handy), Reisetag mit festgestellter Uhrzeit, PWA (Manifest, Service Worker, Cache-Bereinigung, offline, keine Vorschau-Registrierung), Rechtliches (Crawl aller Seiten: noindex, Copyright, Links, OG, keine Cookies), Layout (320–2560px, kein Überlauf, Profilbild rechts oben, Zoom, große Schrift), Barrierefreiheit (axe WCAG 2.2 AA inkl. Kontrast, Tastatur, Touch-Ziele), Unterpfad, 404, ohne JavaScript |
 | Grenzfälle | `tests/fixtures/content` | Beitrag ohne Fotos, mit 20 Fotos, sehr langer Titel, sehr langer Text, ohne Ort, nur Deutsch, nur Spanisch, Sonderzeichen, GPS-/HEIC-Foto, Bewegtfoto, eigener Clip, Route mit 12 Orten |

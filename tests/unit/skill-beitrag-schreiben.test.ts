@@ -18,7 +18,7 @@ describe('Skill beitrag-schreiben', () => {
   it('AGENTS.md und SPEC.md beschreiben den Ablauf, der Skill verweist auf die echte Überschrift', () => {
     expect(agents).toContain('## Beitrag aus Diktat schreiben (Skill `beitrag-schreiben`)');
     expect(skill).toContain('Beitrag aus Diktat schreiben');
-    expect(spec).toContain('### 6.4 Beitrag aus Diktat');
+    expect(spec).toContain('### 5.4 Beitrag aus Diktat');
     expect(spec).toContain('#beitrag-aus-diktat-schreiben-skill-beitrag-schreiben');
   });
 

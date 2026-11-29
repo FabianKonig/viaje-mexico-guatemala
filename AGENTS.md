@@ -103,7 +103,7 @@ public/                          Schriften, Icons, CNAME, robots.txt
 
 ## Beitragsformat
 
-`content/posts/20261123-hola-mexico/original.md`, der Text **genau so, wie der Autor ihn geschickt
+Beispiel (erfundener Ordnername): `content/posts/20261123-hola-mexico/original.md`, der Text **genau so, wie der Autor ihn geschickt
 hat** (keine Änderung, auch kein Zeilenende anpassen):
 
 ```text
@@ -184,7 +184,7 @@ nachbessern.
 - **Doc-Format** (wie die bisherigen Docs, vom Import gelesen): Zeilen `Ort:`, `Titel:`, `Titelbild:` (Dateiname, Beschreibung oder `erstes Foto`), dann `Text:` und die
   Absätze, jeweils durch Leerzeilen getrennt (im HTML ein leerer Absatz `<p><br></p>` zwischen den
   Textabsätzen, sonst exportiert Google nur einen einfachen Zeilenumbruch und der Import erkennt keinen
-  Absatz; am 29.11.2026 geprüft). Die Kopfzeilen `Ort:` bis `Text:` stehen mit einfachem Zeilenumbruch
+  Absatz). Die Kopfzeilen `Ort:` bis `Text:` stehen mit einfachem Zeilenumbruch
   untereinander. Doc-Titel `Beitrag`, nicht freigegeben. **Das Datum steht nicht im Doc**, nur im Namen des Drive-Unterordners
   (`JJJJMMTT-slug`); der Import nimmt es von dort. Alte Docs mit einer Zeile `Datum des Beitrags:` bleiben gültig:
   die Zeile ist nie Beitragstext; weicht sie vom Ordnernamen ab, den Autor fragen.
@@ -195,9 +195,9 @@ nachbessern.
 
 ## Ablauf: neuen Beitrag anlegen
 
-1. **Branch** `post/<JJJJMMTT-slug>` von aktuellem `main` anlegen. (Der frühere Beispielbeitrag ist
-   weg; er liegt nur noch als Testinhalt in `tests/fixtures/content/`. Die E2E-Tests dürfen sich nicht auf
-   einen bestimmten echten Beitrag festlegen: sie nehmen `latestRealPost()` aus `tests/e2e/fixtures.ts`.)
+1. **Branch** `post/<JJJJMMTT-slug>` von aktuellem `main` anlegen. (Testinhalte liegen in
+   `tests/fixtures/content/`. Die E2E-Tests dürfen sich nicht auf einen bestimmten echten Beitrag
+   festlegen: sie nehmen `latestRealPost()` aus `tests/e2e/fixtures.ts`.)
 2. **Ordner** `content/posts/<JJJJMMTT-slug>/` anlegen (Datum des Beitrags, kurzer Slug ohne
    Sonderzeichen). **Das Datum steht nur im Ordnernamen**; ein Feld `date` im Frontmatter gibt es nicht
    (der Build meldet es als Fehler). Ein falsches Datum korrigiert man durch Umbenennen des Ordners; die
@@ -347,7 +347,7 @@ neu aufbauen.
 **Wo und wie:**
 
 - **Je Beitrag:** Google Doc `Lernhilfe-<JJJJMMTT-slug>` im Drive-Unterordner des Beitrags (neben dem
-  Text-Doc). Nicht freigeben (gehört dem Autor). Ablauf (am 24.11.2026 mit Beitrag 1 geprüft):
+  Text-Doc). Nicht freigeben (gehört dem Autor). Ablauf:
   1. Den Inhalt als HTML-Datei im Scratchpad schreiben (`<h1>`, `<h2>`, `<h3>`, `<p>`, `<ul>`,
      `<table border="1">`, `<b>`, `<i>`), nicht in den Chat tippen.
   2. `sha256sum` der Datei bilden und `create_file` mit `contentMimeType: text/html`,
@@ -357,7 +357,7 @@ neu aufbauen.
      (`fileSize: "1"` in der Antwort ist normal.)
   Vorher den Skill `anthropic-skills:google-workspace` lesen.
 - **Ändern geht nur über eine neue Datei:** Es gibt keinen Docs-Editor-Konnektor, und `update_file` ändert
-  nur Metadaten (Titel, Ordner), nie den Inhalt (geprüft). Also: neues Doc mit **gleichem Titel**
+  nur Metadaten (Titel, Ordner), nie den Inhalt. Also: neues Doc mit **gleichem Titel**
   anlegen, das alte mit `trash_file` in den Papierkorb legen (nur eigene `Lernhilfe-*`-Docs, nie
   andere Dateien), den neuen Link nennen und die Links in der Übersicht aktualisieren. Dem Autor
   sagen, dass im Papierkorb ein altes `Lernhilfe-*` liegt (er kann es dort lassen).
@@ -418,8 +418,8 @@ Beitrag), Verlauf der Beiträge (Datum, Link zur Lern-Datei; nach Beitragsdatum 
 - Der **Import** (`scripts/import-media.mjs`) macht aus jedem Foto ein JPEG mit höchstens 1600 px und
   ohne Metadaten, **bis auf eine feste Liste** (Kamera, Objektiv, Blende, Verschlusszeit, ISO,
   Brennweite, Aufnahmezeit mit Zeitzone und Sekundenbruchteilen, Belichtung, Blitz, Weißabgleich,
-  **Standort/GPS** und das Farbprofil; Positivliste in `scripts/lib/camera.mjs`, siehe SPEC.md 7.6).
-  **Der Standort bleibt in der Fotodatei erhalten (Wunsch des Autors, 26.11.2026), wird aber nie
+  **Standort/GPS** und das Farbprofil; Positivliste in `scripts/lib/camera.mjs`, siehe SPEC.md 6.6).
+  **Der Standort bleibt in der Fotodatei erhalten (Wunsch des Autors), wird aber nie
   auf der Seite angezeigt. Videos behalten weiterhin keinen Standort.** Die Großansicht zeigt davon eine Zeile unter dem Foto
   (Kamera, Blende, Verschlusszeit, ISO, Brennweite; **das Objektiv wird nie angezeigt**, bleibt aber im EXIF).
   Das Bildskript (`scripts/images.mjs`) erzeugt beim Build die Vorschaubilder (400/800 px, ohne
@@ -427,9 +427,7 @@ Beitrag), Verlauf der Beiträge (Datum, Link zur Lern-Datei; nach Beitragsdatum 
   Seriennummer, Besitzer, Texte, MakerNote, XMP) bricht der Build ab.
   **Die Liste nie erweitern, ohne den Autor zu fragen** (Seriennummer, Besitzer, Texte, MakerNote, XMP
   bleiben tabu).
-  Die Fotos der Beiträge vom 23. und 24.11. sind am 26.11.2026 auf Wunsch des Autors aus den
-  Drive-Originalen neu importiert worden (Dateinamen und `index.md` unverändert). Ein Standort steht
-  nur in der Datei, wenn das Original ihn trägt (bei diesen Fotos war keiner im Original).
+  Ein Standort steht nur in der Datei, wenn das Original ihn trägt.
   HEIC-Fotos verlieren beim Import das EXIF (auch den Standort), siehe TODO.md.
 - Weil erst der Import verkleinert und alles außerhalb der Liste entfernt, landen **nie** unbearbeitete
   Originale in der Git-Historie. Unbearbeitete Originale gehören nicht ins Repository (höchstens lokal in `_originals/`).
@@ -466,8 +464,7 @@ im Arbeitsordner).
 1. **Unterordner und Dateien finden:** `search_files` mit `parentId = '<ordner-id>' and trashed = false`
    (erst den Unterordner, dann dessen Inhalt). Eine Antwort kann leer sein und nur `nextPageToken`
    enthalten: dann die nächste Seite mit dem Token holen. Sieht der Konnektor nichts, obwohl der
-   Autor Dateien hochgeladen hat: Konnektor-Berechtigung prüfen lassen (er sah anfangs nur Dateien,
-   die er selbst angelegt hatte).
+   Autor Dateien hochgeladen hat: Konnektor-Berechtigung prüfen lassen.
 2. **Text:** `download_file_content` mit `exportMimeType: text/plain` (oder `read_file_content`).
    Text so übernehmen, wie das Doc ihn liefert (nur Export-Artefakte wie BOM entfernen), nie
    korrigieren. Titel und Titelbild stehen im Doc; ist etwas unklar, den Autor fragen.
@@ -484,7 +481,7 @@ im Arbeitsordner).
    4. Größe der Datei mit `fileSize` vergleichen (bei Abweichung ist es eine HTML-Fehlerseite) und
       sofort danach `update_file` mit `downloadRestriction: {restrictedReader: true}` (sperrt den
       Download), dann `trash_file`. Auch bei Fehlern **immer** sperren und in den Papierkorb legen.
-   Der Papierkorb allein beendet den Link **nicht** (geprüft); erst die Download-Sperre tut es.
+   Der Papierkorb allein beendet den Link **nicht**; erst die Download-Sperre tut es.
    Freigaben lassen sich mit den Werkzeugen nicht zurücknehmen. Am Ende dem Autor sagen:
    „Bitte im Drive-Papierkorb die `tmp-*`-Dateien endgültig löschen.“
 5. Alle Dateien in einen neuen, leeren Ordner **außerhalb von `content/`** legen (z. B.
@@ -582,8 +579,7 @@ Service Worker wird beim Build erzeugt; neue Dateiarten im Zweifel network-first
 
 ## Deployment
 
-- Die Seite war am 29.11.2026 kurz offline und ist seit dem Deploy nach PR #76 wieder online. Der
-  TXT-Eintrag `_github-pages-challenge-FabianKonig` der Domain-Verifizierung darf nicht gelöscht
+- Der TXT-Eintrag `_github-pages-challenge-FabianKonig` der Domain-Verifizierung darf nicht gelöscht
   werden (Schutz vor Subdomain-Übernahme).
 - Pages-Quelle ist **„GitHub Actions“**. Jeder Merge in `main` startet `.github/workflows/deploy.yml`:
   Build → Veröffentlichung (die Tests laufen nur im Pull-Request; der Branch muss vor dem Merge
@@ -606,8 +602,7 @@ Service Worker wird beim Build erzeugt; neue Dateiarten im Zweifel network-first
   Einverständnis werden nicht geprüft).
 - Videos oder Dateien über 100 MiB ins Repository legen, oder Videos ohne den Import (`scripts/import-media.mjs`).
 - Direkt auf `main` pushen, Tests abschalten oder überspringen, um grün zu werden.
-- PR-Artefakte (Screenshots, gebaute Seite als ZIP) wieder einführen: Der Autor kann sie am Handy
-  nicht öffnen (bewusst entfernt). Ebenso die Tests in `deploy.yml` wieder aufnehmen: Sie laufen nur
-  im PR, die Regel „Branch muss aktuell sein“ im Ruleset macht das sicher. Wird diese Regel je
-  abgeschaltet, müssen die Tests im Deploy zurück.
+- PR-Artefakte (Screenshots, gebaute Seite als ZIP) wieder einführen (der Autor kann sie am Handy nicht
+  öffnen). Die Tests in `deploy.yml` wieder aufnehmen: Das Ruleset „Require branches to be up to date“
+  macht das unnötig (wird es abgeschaltet, müssen sie zurück).
 - Veraltete oder unsichere Versionen von Node, npm oder Paketen verwenden.
