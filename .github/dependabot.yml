@@ -1,5 +1,8 @@
 # Hält Abhängigkeiten und GitHub Actions aktuell (Sicherheitsupdates).
 # Dependabot öffnet Pull-Requests; sie werden wie alle anderen nur grün und per Squash gemergt.
+# Stand 29.11.2026: pausiert (Seite offline). `open-pull-requests-limit: 0` schaltet die Versions-Updates
+# ab, Sicherheitsupdates bleiben möglich. Zum Wiedereinschalten npm auf 5 und github-actions auf 5
+# zurücksetzen (siehe TODO.md).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -9,11 +12,12 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       actions:
         patterns: ['*']

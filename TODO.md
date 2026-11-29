@@ -19,7 +19,8 @@ verbrauchen im privaten Repository Actions-Minuten (GitHub Free: 2000 im Monat).
 
 - [ ] **Nightly abschalten:** Actions → „Nightly“ → „⋯“ → „Disable workflow“ (täglich 02:23 UTC,
       voller Browser-Lauf bis 45 Minuten). Im Code nichts ändern.
-- [ ] **Dependabot abschalten:** Settings → Code security → „Dependabot version updates“ aus. Offene
+- [x] **Dependabot abschalten:** erledigt per Code (`open-pull-requests-limit: 0` in
+      `.github/dependabot.yml`, einen Schalter dafür gibt es in den Einstellungen nicht). Offene
       Dependabot-Pull-Requests schließen oder liegen lassen, aber nicht mergen.
 - [ ] Optional: Actions → „Deploy“ → „Disable workflow“, damit nach Merges keine roten Läufe
       entstehen. Wer das tut, muss es beim Wiedereinschalten auch wieder aktivieren (Schritt 4).
@@ -54,7 +55,9 @@ steht (Beiträge, Fotos samt Standort in den Dateien, ganze Git-Historie).
    - [ ] Settings → Environments → `github-pages`: Deployment branches erlaubt `main`.
    - [ ] Actions: „Nightly“ wieder aktivieren („Enable workflow“), falls abgeschaltet; ebenso
          „Deploy“, falls abgeschaltet.
-   - [ ] Settings → Code security: „Dependabot version updates“ wieder einschalten.
+   - [ ] Dependabot wieder einschalten: in `.github/dependabot.yml` bei `npm` und `github-actions`
+         `open-pull-requests-limit: 0` wieder auf `5` setzen und den Kommentar „pausiert“ entfernen
+         (Pull-Request, oder in einer Sitzung „Dependabot wieder einschalten“ sagen).
 5. **Veröffentlichen**
    - [ ] Actions → „Deploy“ → „Run workflow“ (Branch `main`). Der Lauf muss **grün** sein.
    - [ ] Settings → Pages: „Enforce HTTPS“ anhaken, sobald das Zertifikat ausgestellt ist (kann
