@@ -13,42 +13,28 @@ const summary = `Routenkarte: schematische Skizze von México und Guatemala mit 
 ---
 
 <div class="route-map">
-  <div
-    class:list={[
-      'route-map__maps',
-      { 'has-one-inset': map.insets.length === 1, 'has-insets': map.insets.length > 1 },
-    ]}
-  >
+  <div class:list={['route-map__maps', { 'has-inset': !!map.inset }]}>
     <figure class="route-map__overview">
       <MapSvg view={map.desktop} id="karte-gesamt" label={summary} class="map--desktop" />
       <MapSvg view={map.mobile} id="karte-gesamt-handy" label={summary} class="map--mobile" />
     </figure>
-    {map.insets.length > 0 && (
-      <div class="route-map__insets">
-        {map.insets.map((inset, i) => (
-          <figure class="route-map__inset" data-inset={inset.title}>
-            <figcaption>
-              Ausschnitt: <span lang="es">{inset.title}</span>
-            </figcaption>
-            <MapSvg
-              view={inset}
-              id={`karte-ausschnitt-${i + 1}`}
-              label={`Ausschnittskarte ${inset.title} mit den Orten ${inset.numbers.join(', ')}`}
-            />
-          </figure>
-        ))}
-      </div>
+    {map.inset && (
+      <figure class="route-map__inset" data-inset={map.inset.title}>
+        <figcaption>
+          Ausschnitt: <span lang="es">{map.inset.title}</span>
+        </figcaption>
+        <MapSvg
+          view={map.inset}
+          id="karte-ausschnitt"
+          label={`Ausschnittskarte ${map.inset.title} mit den Orten ${map.inset.numbers.join(', ')}`}
+        />
+      </figure>
     )}
   </div>
   <ol class="legend" role="list" aria-label="Besuchte Orte in Reihenfolge">
     {map.places.map((n) => (
-      <li
-        class:list={['legend__item', { 'is-current': n.current, 'is-inset': n.inInset }]}
-        data-place={n.place.id}
-      >
-        <span class="legend__num" aria-hidden="true">
-          {n.number}
-        </span>
+      <li class:list={['legend__item', { 'is-current': n.current }]} data-place={n.place.id}>
+        <span class="legend__dot" aria-hidden="true" style={`background:${n.color}`} />
         <span class="visually-hidden">{n.number}. </span>
         <span class="legend__name" lang="es">
           {n.place.name}
@@ -75,19 +61,8 @@ const summary = `Routenkarte: schematische Skizze von México und Guatemala mit 
     min-width: 0;
     margin: 0;
   }
-  .route-map__insets {
-    flex: 1 1 190px;
-    min-width: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-    gap: 14px;
-  }
-  /* mehrere Ausschnitte: unter der Gesamtkarte in einer Reihe */
-  .has-insets .route-map__overview,
-  .has-insets .route-map__insets {
-    flex-basis: 100%;
-  }
   .route-map__inset {
+    flex: 1 1 190px;
     margin: 0;
     min-width: 0;
   }
@@ -107,7 +82,7 @@ const summary = `Routenkarte: schematische Skizze von México und Guatemala mit 
       display: block;
     }
     .route-map__overview,
-    .route-map__insets {
+    .route-map__inset {
       flex-basis: 100%;
     }
   }
@@ -131,25 +106,12 @@ const summary = `Routenkarte: schematische Skizze von México und Guatemala mit 
     gap: 6px 10px;
     min-width: 0;
   }
-  .legend__num {
+  .legend__dot {
     flex: 0 0 auto;
-    display: inline-grid;
-    place-items: center;
-    min-width: 30px;
-    height: 30px;
-    padding: 0 6px;
+    width: 18px;
+    height: 18px;
     border: var(--border);
-    border-radius: 999px;
-    background: var(--sand);
-    font-weight: 800;
-    font-size: var(--fs-text);
-  }
-  .is-inset .legend__num {
-    background: var(--marigold);
-  }
-  .is-current .legend__num {
-    background: var(--pink-text);
-    color: var(--card);
+    border-radius: 50%;
   }
   .legend__name {
     min-width: 0;

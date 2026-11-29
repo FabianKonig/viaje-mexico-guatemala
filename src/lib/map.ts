@@ -1,9 +1,9 @@
 /**
  * Routenkarte: wird vollständig aus der Ortsliste erzeugt (keine Handarbeit, keine Kartendienste).
- *  - Nummern zählen die besuchten Orte in Reihenfolge der Ortsliste (1, 2, 3 …)
+ *  - jeder Ort ist ein kleiner, unbeschrifteter Punkt; die Farbe folgt der Reihenfolge der Ortsliste
+ *    (feste Farbreihe, wiederholt sich); die Legende ordnet Farbe, Reihenfolge und Name zu
  *  - der letzte Ort ist der aktuelle („Aquí estoy“)
- *  - Orte, die in einer Gesamtkarte zu nah beieinander liegen, werden dort zu einer rosa Pille
- *    („4–8“) zusammengefasst und zusätzlich in einer Ausschnittskarte einzeln gezeigt
+ *  - nur für Guatemala gibt es zusätzlich eine vergrößerte Ausschnittskarte
  */
 import type { Place } from './content';
 import {
@@ -33,8 +33,8 @@ export interface NumberedPlace {
   number: number;
   place: Place;
   current: boolean;
-  /** true, wenn der Ort in einer Ausschnittskarte gezeigt wird (gelbe Nummer in der Legende). */
-  inInset: boolean;
+  /** Farbe des Punkts in Karte und Legende (feste Farbreihe, wiederholt sich). */
+  color: string;
 }
 
 export interface Marker {
@@ -43,17 +43,7 @@ export interface Marker {
   x: number;
   y: number;
   current: boolean;
-}
-
-export interface Pill {
-  label: string;
-  numbers: number[];
-  x: number;
-  y: number;
-  width: number;
-  current: boolean;
-  /** gestrichelter Rahmen der vergrößerten Region */
-  frame: { x: number; y: number; width: number; height: number };
+  color: string;
 }
 
 export interface MapLabel {
@@ -71,7 +61,6 @@ export interface MapView {
   land: { mexico: string; guatemala: string; other: string[] };
   route: string | null;
   markers: Marker[];
-  pills: Pill[];
   labels: MapLabel[];
   /** Schild „Aquí estoy“ (Rechteck oben links, Breite, Höhe), ohne Überdeckung platziert. */
   here: { x: number; y: number; width: number; height: number } | null;
@@ -87,8 +76,30 @@ export interface RouteMap {
   current: NumberedPlace | undefined;
   desktop: MapView;
   mobile: MapView;
-  insets: InsetView[];
+  /** Ausschnitt Guatemala (ab zwei Orten dort), sonst null. */
+  inset: InsetView | null;
 }
+
+/**
+ * Farbreihe der Punkte: Ort 1 bekommt die erste Farbe, Ort 9 wieder die erste usw. Die Farben
+ * unterscheiden sich im Farbton stark, jeder Punkt hat einen dunklen Rand und ist so auf Sand,
+ * Gelb (Guatemala) und Meer sichtbar.
+ */
+export const PLACE_COLORS = [
+  '#d7263d', // rot
+  '#2563eb', // blau
+  '#2e9e4f', // grün
+  '#8e44ad', // violett
+  '#f58220', // orange
+  '#1fb5c9', // türkis
+  '#e84393', // pink
+  '#ffffff', // weiß
+] as const;
+
+export const placeColor = (number: number): string => PLACE_COLORS[(number - 1) % PLACE_COLORS.length];
+
+/** Ab so vielen Orten in Guatemala gibt es die Ausschnittskarte. */
+export const MIN_INSET_PLACES = 2;
 
 /** Gesamtkarte am Computer: ganz México und Guatemala. */
 export const DESKTOP_BBOX: BBox = { minLon: -117.8, maxLon: -86.2, minLat: 13.2, maxLat: 33.2 };
@@ -96,9 +107,9 @@ export const DESKTOP_BBOX: BBox = { minLon: -117.8, maxLon: -86.2, minLat: 13.2,
 export const MOBILE_BBOX: BBox = { minLon: -105.6, maxLon: -86.4, minLat: 13.4, maxLat: 23.6 };
 
 export const VARIANTS = {
-  desktop: { width: 800, markerR: 13, fontSize: 15, cluster: 30 },
-  mobile: { width: 400, markerR: 22, fontSize: 21, cluster: 44 },
-  inset: { width: 400, markerR: 17, fontSize: 17 },
+  desktop: { width: 800, markerR: 7, fontSize: 15 },
+  mobile: { width: 400, markerR: 8.5, fontSize: 21 },
+  inset: { width: 400, markerR: 10, fontSize: 17 },
 } as const;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -115,58 +126,13 @@ export function makeProjection(bbox: BBox, width: number): Projection {
   };
 }
 
-export function numberPlaces(places: Place[], insetIds: Set<string> = new Set()): NumberedPlace[] {
+export function numberPlaces(places: Place[]): NumberedPlace[] {
   return places.map((place, i) => ({
     number: i + 1,
     place,
     current: i === places.length - 1,
-    inInset: insetIds.has(place.id),
+    color: placeColor(i + 1),
   }));
-}
-
-/** [1,2,3,5,7,8] → "1–3, 5, 7–8" */
-export function compressRanges(nums: number[]): string {
-  const sorted = [...new Set(nums)].sort((a, b) => a - b);
-  const parts: string[] = [];
-  for (let i = 0; i < sorted.length; i++) {
-    let j = i;
-    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
-    parts.push(i === j ? `${sorted[i]}` : `${sorted[i]}–${sorted[j]}`);
-    i = j;
-  }
-  return parts.join(', ');
-}
-
-/** Gruppiert Punkte, die (auch über Zwischenpunkte) näher als `threshold` beieinander liegen. */
-export function clusterPoints(points: [number, number][], threshold: number): number[][] {
-  const parent = points.map((_, i) => i);
-  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
-  for (let i = 0; i < points.length; i++)
-    for (let j = i + 1; j < points.length; j++) {
-      const d = Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
-      if (d < threshold) parent[find(i)] = find(j);
-    }
-  const groups = new Map<number, number[]>();
-  points.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]));
-  return [...groups.values()].filter((g) => g.length > 1).map((g) => g.sort((a, b) => a - b));
-}
-
-/** Vereinigt Gruppen, die gemeinsame Mitglieder haben. */
-function mergeGroups(groups: number[][]): number[][] {
-  const sets = groups.map((g) => new Set(g));
-  let merged = true;
-  while (merged) {
-    merged = false;
-    outer: for (let i = 0; i < sets.length; i++)
-      for (let j = i + 1; j < sets.length; j++)
-        if ([...sets[j]].some((x) => sets[i].has(x))) {
-          sets[j].forEach((x) => sets[i].add(x));
-          sets.splice(j, 1);
-          merged = true;
-          break outer;
-        }
-  }
-  return sets.map((s) => [...s].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
 }
 
 function pathOf(outline: LonLat[], p: Projection): string {
@@ -182,7 +148,7 @@ function bboxOf(lls: LonLat[]): BBox {
   };
 }
 
-/** Rahmen um eine Gruppe von Orten mit Rand und Mindestgröße (für Ausschnitt und Rahmen). */
+/** Rahmen um eine Gruppe von Orten mit Rand und Mindestgröße (für den Ausschnitt). */
 export function insetBBox(lls: LonLat[]): BBox {
   const b = bboxOf(lls);
   const cx = (b.minLon + b.maxLon) / 2;
@@ -340,69 +306,46 @@ const markerBox = (m: { x: number; y: number }, r: number): Box => ({
   width: 2 * r,
   height: 2 * r,
 });
-const pillBox = (p: Pill, r: number): Box => ({
-  x: p.x - p.width / 2,
-  y: p.y - r,
-  width: p.width,
-  height: 2 * r,
-});
-
 function overview(
   numbered: NumberedPlace[],
-  groups: number[][],
   bbox: BBox,
   v: { width: number; markerR: number; fontSize: number },
 ): MapView {
   const p = makeProjection(bbox, v.width);
   const xy = numbered.map((n) => p.project([n.place.lon, n.place.lat]));
-  const grouped = new Set(groups.flat());
-  const markers: Marker[] = numbered
-    .map((n, i) => ({
+  // Sehr nahe Orte (z. B. Puebla und Cholula) werden minimal auseinandergeschoben, damit kein
+  // Punkt ganz unter einem anderen verschwindet; leichtes Berühren ist gewollt.
+  const markers = spreadMarkers(
+    numbered.map((n, i) => ({
       number: n.number,
       name: n.place.name,
       x: xy[i][0],
       y: xy[i][1],
       current: n.current,
-    }))
-    .filter((_, i) => !grouped.has(i));
-  const pills: Pill[] = groups.map((g) => {
-    const label = compressRanges(g.map((i) => numbered[i].number));
-    const x = r1(g.reduce((s, i) => s + xy[i][0], 0) / g.length);
-    const y = r1(g.reduce((s, i) => s + xy[i][1], 0) / g.length);
-    const fb = insetBBox(g.map((i) => [numbered[i].place.lon, numbered[i].place.lat] as LonLat));
-    const [x0, y0] = p.project([fb.minLon, fb.maxLat]);
-    const [x1, y1] = p.project([fb.maxLon, fb.minLat]);
-    return {
-      label,
-      numbers: g.map((i) => numbered[i].number),
-      x,
-      y,
-      width: r1(Math.max(v.markerR * 2, label.length * v.fontSize * 0.62 + v.fontSize)),
-      current: g.some((i) => numbered[i].current),
-      frame: { x: x0, y: y0, width: r1(x1 - x0), height: r1(y1 - y0) },
-    };
-  });
-  const cur = numbered.findIndex((n) => n.current);
-  let here: MapView['here'] = null;
-  if (cur >= 0) {
-    const r = v.markerR;
-    const pill = pills.find((pl) => pl.current);
-    const anchor = pill ? pillBox(pill, r) : markerBox({ x: xy[cur][0], y: xy[cur][1] }, r);
-    const obstacles = [
-      ...markers.map((m) => markerBox(m, r)),
-      ...pills.map((pl) => pillBox(pl, r)),
-    ];
-    here = hereLabel(anchor, v.fontSize, r, obstacles, p);
-  }
+      color: n.color,
+    })),
+    v.markerR * 1.8,
+    p.width,
+    p.height,
+  );
+  const cur = markers.find((m) => m.current);
+  const here = cur
+    ? hereLabel(
+        markerBox(cur, v.markerR * 1.75),
+        v.fontSize,
+        v.markerR,
+        markers.filter((m) => !m.current).map((m) => markerBox(m, v.markerR)),
+        p,
+      )
+    : null;
   return {
     width: p.width,
     height: p.height,
     markerR: v.markerR,
     fontSize: v.fontSize,
     land: land(p),
-    route: numbered.length > 1 ? 'M' + xy.map((c) => c.join(' ')).join('L') : null,
+    route: markers.length > 1 ? 'M' + markers.map((m) => `${m.x} ${m.y}`).join('L') : null,
     markers,
-    pills,
     labels: OVERVIEW_LABELS.map((l) => ({ text: l.text, xy: p.project(l.at), sea: l.sea }))
       .filter((l) => inside(p, l.xy, v.fontSize * 3, v.fontSize))
       .map((l) => ({ text: l.text, x: l.xy[0], y: l.xy[1], sea: l.sea })),
@@ -410,28 +353,16 @@ function overview(
   };
 }
 
-function inset(numbered: NumberedPlace[], group: number[]): InsetView {
+function inset(members: NumberedPlace[]): InsetView {
   const v = VARIANTS.inset;
-  const members = group.map((i) => numbered[i]);
   const bbox = insetBBox(members.map((n) => [n.place.lon, n.place.lat]));
   const p = makeProjection(bbox, v.width);
   const raw = members.map((n) => {
     const [x, y] = p.project([n.place.lon, n.place.lat]);
-    return { number: n.number, name: n.place.name, x, y, current: n.current };
+    return { number: n.number, name: n.place.name, x, y, current: n.current, color: n.color };
   });
-  const markers = spreadMarkers(raw, v.markerR * 2 + 4, p.width, p.height);
-  const regions = new Set(members.map((n) => n.place.region).filter(Boolean));
-  const countries = new Set(members.map((n) => n.place.country));
-  const title =
-    regions.size === 1 && members.every((n) => n.place.region)
-      ? [...regions][0]!
-      : countries.size === 1
-        ? COUNTRY_NAMES[[...countries][0]]
-        : 'México y Guatemala';
-  const cur = markers.find((m) => m.current);
-  const labels = INSET_LABELS.filter(
-    (l) => !(l.country && countries.has(l.country) && countries.size === 1),
-  )
+  const markers = spreadMarkers(raw, v.markerR * 2 + 2, p.width, p.height);
+  const labels = INSET_LABELS.filter((l) => l.country !== 'GT')
     .map((l) => ({ ...l, xy: p.project(l.at) }))
     .filter((l) => inside(p, l.xy, 6, v.fontSize))
     .map((l) => {
@@ -444,8 +375,9 @@ function inset(numbered: NumberedPlace[], group: number[]): InsetView {
     })
     .filter((l) => markers.every((m) => Math.hypot(m.x - l.xy[0], m.y - l.xy[1]) > v.markerR * 2.5))
     .map((l) => ({ text: l.text, x: l.xy[0], y: l.xy[1], sea: !!l.sea }));
+  const cur = markers.find((m) => m.current);
   return {
-    title,
+    title: COUNTRY_NAMES.GT,
     numbers: members.map((m) => m.number),
     width: p.width,
     height: p.height,
@@ -454,14 +386,13 @@ function inset(numbered: NumberedPlace[], group: number[]): InsetView {
     land: land(p),
     route: markers.length > 1 ? 'M' + markers.map((m) => `${m.x} ${m.y}`).join('L') : null,
     markers,
-    pills: [],
     labels,
     here: cur
       ? hereLabel(
-          markerBox(cur, v.markerR),
+          markerBox(cur, v.markerR * 1.75),
           v.fontSize,
           v.markerR,
-          markers.map((m) => markerBox(m, v.markerR)),
+          markers.filter((m) => !m.current).map((m) => markerBox(m, v.markerR)),
           p,
         )
       : null,
@@ -469,26 +400,13 @@ function inset(numbered: NumberedPlace[], group: number[]): InsetView {
 }
 
 export function buildRouteMap(places: Place[]): RouteMap {
-  const base = numberPlaces(places);
-  const mobileBox = mobileBBox(places);
-  const groupsIn = (bbox: BBox, width: number, threshold: number) => {
-    const p = makeProjection(bbox, width);
-    return clusterPoints(
-      base.map((n) => p.project([n.place.lon, n.place.lat])),
-      threshold,
-    );
-  };
-  const groups = mergeGroups([
-    ...groupsIn(DESKTOP_BBOX, VARIANTS.desktop.width, VARIANTS.desktop.cluster),
-    ...groupsIn(mobileBox, VARIANTS.mobile.width, VARIANTS.mobile.cluster),
-  ]);
-  const insetIds = new Set(groups.flat().map((i) => places[i].id));
-  const numbered = numberPlaces(places, insetIds);
+  const numbered = numberPlaces(places);
+  const guatemala = numbered.filter((n) => n.place.country === 'GT');
   return {
     places: numbered,
     current: numbered[numbered.length - 1],
-    desktop: overview(numbered, groups, DESKTOP_BBOX, VARIANTS.desktop),
-    mobile: overview(numbered, groups, mobileBox, VARIANTS.mobile),
-    insets: groups.map((g) => inset(numbered, g)),
+    desktop: overview(numbered, DESKTOP_BBOX, VARIANTS.desktop),
+    mobile: overview(numbered, mobileBBox(places), VARIANTS.mobile),
+    inset: guatemala.length >= MIN_INSET_PLACES ? inset(guatemala) : null,
   };
 }

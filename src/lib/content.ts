@@ -27,7 +27,6 @@ export interface Place {
   lon: number;
   country: 'MX' | 'GT';
   arrived: string;
-  region?: string;
 }
 
 export interface PhotoRef {
@@ -107,8 +106,6 @@ export function validatePlaces(
         errors.push(`${where}.arrived liegt vor dem vorherigen Ort (Reihenfolge = Reiseverlauf)`);
       prevDate = p.arrived as string;
     }
-    if (p?.region !== undefined && (typeof p.region !== 'string' || !p.region.trim()))
-      errors.push(`${where}.region muss Text sein`);
     return p as unknown as Place;
   });
   return { places, errors };
