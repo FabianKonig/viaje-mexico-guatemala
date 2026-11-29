@@ -182,7 +182,10 @@ nachbessern.
   bleiben wörtlich und unkorrigiert** (sie sind das spätere Original und die Grundlage der
   Lern-Datei). Nichts Spanisches selbst hinzufügen.
 - **Doc-Format** (wie die bisherigen Docs, vom Import gelesen): Zeilen `Ort:`, `Titel:`, `Titelbild:` (Dateiname, Beschreibung oder `erstes Foto`), dann `Text:` und die
-  Absätze, jeweils durch Leerzeilen getrennt. Doc-Titel `Beitrag`, nicht freigegeben. **Das Datum steht nicht im Doc**, nur im Namen des Drive-Unterordners
+  Absätze, jeweils durch Leerzeilen getrennt (im HTML ein leerer Absatz `<p><br></p>` zwischen den
+  Textabsätzen, sonst exportiert Google nur einen einfachen Zeilenumbruch und der Import erkennt keinen
+  Absatz; am 29.11.2026 geprüft). Die Kopfzeilen `Ort:` bis `Text:` stehen mit einfachem Zeilenumbruch
+  untereinander. Doc-Titel `Beitrag`, nicht freigegeben. **Das Datum steht nicht im Doc**, nur im Namen des Drive-Unterordners
   (`JJJJMMTT-slug`); der Import nimmt es von dort. Alte Docs mit einer Zeile `Datum des Beitrags:` bleiben gültig:
   die Zeile ist nie Beitragstext; weicht sie vom Ordnernamen ab, den Autor fragen.
 - Das Doc lässt sich über den Konnektor nicht inhaltlich ändern; Änderungen nach dem Ablegen macht der

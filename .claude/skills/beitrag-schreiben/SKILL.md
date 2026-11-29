@@ -69,17 +69,14 @@ kopieren.
 
 ## Doc-Format (wie die bisherigen Beitrags-Docs)
 
-Titel des Docs: `Beitrag`. Inhalt als Absätze (`<p>`), jede Angabe in einer eigenen Zeile mit Leerzeile
-dazwischen, **genau diese Reihenfolge und Bezeichnungen**, damit der Import das Doc wie jedes andere
+Titel des Docs: `Beitrag`. Inhalt als Absätze (`<p>`), jede Angabe in einer eigenen Zeile,
+**genau diese Reihenfolge und Bezeichnungen**, damit der Import das Doc wie jedes andere
 liest:
 
 ```text
 Ort: <Ort, wie vom Autor genannt>
-
 Titel: <Titel, wie vom Autor gewünscht>
-
 Titelbild: <Dateiname, Beschreibung oder „erstes Foto“>
-
 Text:
 
 <Absatz 1>
@@ -89,9 +86,16 @@ Text:
 ```
 
 - Ein Absatz im Entwurf = ein `<p>`. Keine Überschriften, keine Listen, keine Formatierung im Text.
-- Ohne Titelbild-Wunsch: `Titelbild: erstes Foto` (Standard der Seite).
-- Der Ort steht im Doc so, wie ihn der Autor nennt (er wird beim Import auf die Ortsliste abgebildet).
-- Spanische Sätze stehen im Text so, wie der Autor sie diktiert hat.
+- **Kopfzeilen einfach, Textabsätze mit Leerzeile (wichtig):** Zwei `<p>` direkt hintereinander
+  exportiert Google als Text nur mit **einem** Zeilenumbruch. Für die Kopfzeilen `Ort:`, `Titel:`,
+  `Titelbild:`, `Text:` ist das richtig: **direkt aufeinanderfolgende `<p>`, ohne Leerzeile**. Für den
+  Text gilt es nicht: Der Import erkennt einen neuen Absatz nur an einer Leerzeile. Darum zwischen
+  `Text:` und dem ersten Absatz sowie zwischen **jeden** zwei Textabsätzen einen leeren Absatz
+  **`<p><br></p>`** setzen. Nicht `<p>&nbsp;</p>` (ergibt eine Zeile mit einem Leerzeichen, das im
+  Original stehen bliebe). Der Export liefert dann zwei Leerzeilen zwischen den Absätzen, wie in den von
+  Hand geschriebenen Docs; die Seite zeigt das als einen kleinen Absatzabstand. Am Ende kein leerer
+  Absatz. Beim Prüfen (Schritt 5.4) kontrollieren, dass zwischen den Textabsätzen Leerzeilen stehen
+  (`download_file_content` mit `exportMimeType: text/plain`).
 
 ## Ordnername (Slug)
 
