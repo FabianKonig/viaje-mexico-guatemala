@@ -8,3 +8,9 @@
   lon: -99.1332
   country: MX
   arrived: 2026-11-23
+- id: cholula
+  name: Cholula
+  lat: 19.0633
+  lon: -98.3064
+  country: MX
+  arrived: 2026-11-27
