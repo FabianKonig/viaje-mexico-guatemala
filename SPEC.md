@@ -362,7 +362,13 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   Knöpfe Schließen/Vor/Zurück (mind. 48px; Vor/Zurück unter 700 px Breite kleiner, damit sie weniger vom
   Foto verdecken), Tastatur Esc/←/→, Wischen (Pointer-Events), Klick auf den Hintergrund schließt. Große
   Version wird erst beim Öffnen geladen, Nachbarbilder vorgeladen. Fokus startet auf „Schließen“ und kehrt
-  zum Foto zurück. Die Pfeil-Knöpfe stehen immer auf halber Höhe des Fotos (nicht des Bildschirms;
+  zum Foto zurück. **Videos in der Großansicht:** Die Lightbox blättert über **alle** Medien in Seitenreihenfolge:
+  erst alle Fotos, dann alle Videos (Kacheln `data-clip-item`, siehe 6.7), nach dem letzten Video wieder das
+  erste Foto (und rückwärts vom ersten Foto zum letzten Video). Ein gemeinsamer Zähler („21 / 30“) zählt
+  Fotos und Videos. Beim Video steht statt des Fotos der Player (`.lightbox__video`, so groß wie die Bühne
+  erlaubt, Seitenverhältnis aus `--ratio`) ohne Kamera-Kasten und Bildunterschrift. Wischen blättert auch
+  über dem Video, ausgenommen die untere Bedienleiste des Players (56 px, Fortschrittsbalken);
+  ←/→ spulen im Video, solange es den Fokus hat. Knöpfe heißen „Zurück“ und „Weiter“. Die Pfeil-Knöpfe stehen immer auf halber Höhe des Fotos (nicht des Bildschirms;
   `lightbox.ts` setzt `--nav-top` nach jedem Layout).
   **Kamera-Kasten:** Unter dem weiß umrandeten Foto (außerhalb des Rahmens) steht die Kamera-Textzeile
   (`data-info` am Link, Text vom Build) in einem eigenen schwarzen, zentrierten Kasten mit weißer Schrift
@@ -420,10 +426,13 @@ Alle Videos sind eigene Clips (`clips:`, Komponente `Videos.astro`, Klasse `.cli
 - Anzeige: **Vorschaukacheln im selben Raster und in derselben Größe wie die Fotos** (`.media-grid`,
   4:3, zugeschnitten, Standbild als Bild) mit Play-Symbol und Laufzeit „m:ss“ (`formatDuration`).
   Die Kachel ist ein Link auf das MP4 (`aria-label` „<title> abspielen, Dauer m:ss“). Mit JavaScript
-  (`src/scripts/clips.ts`) öffnet ein Tipp ein Vollbild-`<dialog>` mit `<video controls playsinline
-  preload="none">` und startet es (**nicht stumm**); erst dann wird die Datei geladen, vorher nur das
-  kleine Standbild (etwa 15 bis 60 KB). Schließen per Knopf, Esc oder Klick auf den Hintergrund
-  hält das Video an und gibt die Datei frei; der Fokus kehrt zur Kachel zurück. Ohne JavaScript öffnet
+  öffnet ein Tipp die **Lightbox der Fotos** (6.6, ein gemeinsames `<dialog>` in `Gallery.astro`) bei
+  diesem Video; sie enthält `<video controls playsinline preload="none">` und startet das angetippte
+  Video gleich (**nicht stumm**). Erst dann wird die Datei geladen, vorher nur das kleine Standbild
+  (etwa 15 bis 60 KB). Wer mit „Weiter“, Pfeiltaste oder Wischen bei einem Video ankommt, sieht nur das
+  Standbild mit Play-Knopf des Players: **kein Autostart**, nichts wird geladen, und beim Weiterblättern
+  und Schließen hält das Video an und gibt die Datei frei. Schließen per Knopf, Esc oder Klick auf den
+  Hintergrund; der Fokus kehrt zur Kachel zurück. Ohne JavaScript öffnet
   der Link das MP4 im Player des Browsers. Der `title` steht im Fenster und im `aria-label`, nicht
   unter der Kachel. Mehr als 2 Reihen: Knopf „Mehr anzeigen“ wie bei den Fotos (siehe 6.6).
 - Der Service Worker fasst Videos und Range-Anfragen nie an (`shouldHandle` lehnt `.mp4` ab):

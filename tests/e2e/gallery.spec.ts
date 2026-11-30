@@ -33,12 +33,12 @@ test('Lightbox: öffnen, blättern, schließen per Maus', async ({ page }) => {
   await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
   await expect(dialog.locator('[data-img]')).toHaveAttribute('src', /-1600\.webp$/);
   await expect(dialog.locator('[data-img]')).toHaveAttribute('alt', /Kaktus/);
-  await dialog.getByRole('button', { name: 'Nächstes Foto' }).click();
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
   await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
   await expect(dialog.locator('[data-caption]')).toHaveText('Casas de colores');
-  await dialog.getByRole('button', { name: 'Nächstes Foto' }).click();
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
   await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
-  await dialog.getByRole('button', { name: 'Vorheriges Foto' }).click();
+  await dialog.getByRole('button', { name: 'Zurück' }).click();
   await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
   await dialog.getByRole('button', { name: 'Schließen' }).click();
   await expect(dialog).toBeHidden();
@@ -192,10 +192,10 @@ test('Lightbox: Kamera-Kasten (schwarz, weiße Schrift, unter dem Foto, nie brei
   expect(box!.width).toBeLessThanOrEqual(frame!.width + 1);
   expect(Math.abs(box!.x + box!.width / 2 - (frame!.x + frame!.width / 2))).toBeLessThanOrEqual(2);
   // fehlende Angaben entfallen, die Reihenfolge bleibt
-  await dialog.getByRole('button', { name: 'Nächstes Foto' }).click();
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
   await expect(info).toHaveText('Google Pixel 8 · f/1,7 · 1/500 s · ISO 50 · 6,9 mm');
   // Foto ohne Kameraangaben: kein leeres schwarzes Feld
-  await dialog.getByRole('button', { name: 'Nächstes Foto' }).click();
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
   await expect(info).toBeHidden();
   // das große Bild trägt die Kameraangaben, aber weder Seriennummer noch Besitzer
   const large = await page.locator('.gallery__link').first().getAttribute('href');
@@ -283,7 +283,7 @@ test('Bildunterschrift: nicht in der Fotoliste, in der Großansicht bei langem T
   expect(frame.height).toBeGreaterThan(200);
   await expect(dialog.locator('[data-info]')).toBeVisible();
   // kurzer Text: kein Scrollen
-  await dialog.getByRole('button', { name: 'Nächstes Foto' }).click();
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
   const short = await caption.evaluate((el) => ({
     client: el.clientHeight,
     scroll: el.scrollHeight,
@@ -407,7 +407,7 @@ test.describe('Videos (Clips)', () => {
     await expect(tile).toHaveAttribute('aria-label', /Testclip.*abspielen, Dauer 0:02/);
     await expect(tile.locator('img')).toHaveAttribute('src', /-poster\.jpg$/);
     await expect(tile.locator('.clip__time')).toHaveText('0:02');
-    const dialog = page.locator('[data-clip-dialog]');
+    const dialog = page.locator('dialog[data-lightbox]');
     const video = dialog.locator('video');
     await expect(dialog).toBeHidden();
     await expect(video).toHaveAttribute('preload', 'none');
@@ -420,7 +420,8 @@ test.describe('Videos (Clips)', () => {
     // (Chromium ohne H.264 kann sie nicht dekodieren, die Anfrage genügt).
     await tile.click();
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('[data-clip-title]')).toHaveText(/Testclip/);
+    await expect(dialog.locator('[data-count]')).toHaveText('4 / 4'); // nach den 3 Fotos
+    await expect(dialog.locator('[data-img]')).toBeHidden();
     await expect(video).toHaveAttribute('aria-label', /Testclip/);
     await expect(video).toHaveAttribute('src', /\.mp4$/);
     await expect.poll(() => mp4.length).toBeGreaterThan(0);
@@ -433,6 +434,60 @@ test.describe('Videos (Clips)', () => {
     await tile.click();
     await dialog.getByRole('button', { name: 'Schließen' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('Lightbox blättert nach dem letzten Foto durch alle Videos, dann wieder zum ersten Foto', async ({
+    page,
+  }) => {
+    const mp4: string[] = [];
+    page.on('response', (r) => {
+      if (/\.mp4(\?|$)/.test(r.url()) && !/-motion\.mp4/.test(r.url()) && r.status() >= 200) {
+        mp4.push(r.url());
+      }
+    });
+    await page.goto(TWENTY); // 20 Fotos, 10 Videos
+    await page.waitForLoadState('networkidle');
+    const dialog = page.locator('dialog[data-lightbox]');
+    const count = dialog.locator('[data-count]');
+    const video = dialog.locator('video');
+    await page.locator('.gallery__link').first().click(); // das 20. Foto ist noch verborgen (Mehr anzeigen)
+    for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowLeft'); // 1 → 30 → … → 20
+    await expect(count).toHaveText('20 / 30');
+    await expect(video).toBeHidden();
+    // Weiter vom letzten Foto: das erste Video, nur als Standbild (kein Autostart, nichts geladen)
+    await dialog.getByRole('button', { name: 'Weiter' }).click();
+    await expect(count).toHaveText('21 / 30');
+    await expect(video).toBeVisible();
+    await expect(dialog.locator('[data-img]')).toBeHidden();
+    await expect(video).toHaveAttribute('poster', /-poster\.jpg$/);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    expect(mp4).toEqual([]);
+    // Das Video füllt die Bühne sinnvoll aus und liegt im Fenster
+    const box = (await video.boundingBox())!;
+    const view = page.viewportSize()!;
+    expect(box.width).toBeGreaterThan(100);
+    expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+    // Pfeil im Video spult nur (blättert nicht), Pfeile außerhalb blättern
+    await video.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(count).toHaveText('21 / 30');
+    await dialog.getByRole('button', { name: 'Weiter' }).click();
+    await expect(count).toHaveText('22 / 30');
+    for (let i = 23; i <= 30; i++) {
+      await dialog.getByRole('button', { name: 'Weiter' }).click();
+      await expect(count).toHaveText(`${i} / 30`);
+    }
+    // Nach dem letzten Video wieder das erste Foto
+    await dialog.getByRole('button', { name: 'Weiter' }).click();
+    await expect(count).toHaveText('1 / 30');
+    await expect(dialog.locator('[data-img]')).toBeVisible();
+    await expect(video).toBeHidden();
+    await expect(video).not.toHaveAttribute('src', /.*/);
+    // Zurück vom ersten Foto landet beim letzten Video
+    await dialog.getByRole('button', { name: 'Zurück' }).click();
+    await expect(count).toHaveText('30 / 30');
+    await expect(video).toBeVisible();
   });
 
   test('Videodatei hat keinen Standort und wird in Teilen abrufbar geliefert', async ({
@@ -532,9 +587,11 @@ test.describe('Mehr anzeigen bei Fotos und Videos', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(TWENTY);
     await page.locator('.gallery__link').first().click();
-    await expect(page.locator('[data-count]')).toHaveText('1 / 20');
-    await page.keyboard.press('ArrowLeft'); // zurück = letztes (verborgenes) Foto
-    await expect(page.locator('[data-count]')).toHaveText('20 / 20');
+    await expect(page.locator('[data-count]')).toHaveText('1 / 30');
+    await page.keyboard.press('ArrowLeft'); // zurück = letztes (verborgenes) Video
+    await expect(page.locator('[data-count]')).toHaveText('30 / 30');
+    for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft'); // über alle Videos zurück
+    await expect(page.locator('[data-count]')).toHaveText('20 / 30'); // letztes (verborgenes) Foto
   });
 });
 
