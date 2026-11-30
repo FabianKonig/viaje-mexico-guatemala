@@ -105,14 +105,10 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
     <div class="lightbox__photo">
       <div class="lightbox__frame">
         <img class="lightbox__img" src={EMPTY_IMAGE} alt="" data-img />
-        <video
-          class="lightbox__video"
-          controls
-          playsinline
-          preload="none"
-          hidden
-          data-video
-        ></video>
+        <video class="lightbox__video" playsinline preload="none" hidden data-video></video>
+        <button class="lightbox__play" type="button" hidden data-play>
+          <span class="visually-hidden">Video abspielen</span>
+        </button>
       </div>
       <div class="lightbox__info-row" data-info-row>
         <p class="lightbox__info" data-info hidden></p>
@@ -256,8 +252,39 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
   }
   /* Höhe: Platz der Bühne minus Kamera-Kasten und Bildunterschrift (--reserve, misst lightbox.ts), damit
      das Foto – und damit der Kamera-Kasten darunter – nie breiter als das Foto selbst wird */
+  .lightbox__frame {
+    position: relative;
+  }
+  /* Play-Knopf über dem Standbild: runder Kreis mit Dreieck, mittig */
+  .lightbox__play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    border: 2px solid var(--card);
+    border-radius: 50%;
+    background: rgb(43 29 22 / 0.7);
+    cursor: pointer;
+  }
+  .lightbox__play::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-35%, -50%);
+    border-style: solid;
+    border-width: 14px 0 14px 22px;
+    border-color: transparent transparent transparent var(--card);
+  }
+  .lightbox__play:focus-visible {
+    outline: 3px solid var(--marigold);
+    outline-offset: 3px;
+  }
   .lightbox__img[hidden],
-  .lightbox__video[hidden] {
+  .lightbox__video[hidden],
+  .lightbox__play[hidden] {
     display: none;
   }
   /* Video: so groß wie möglich in der Bühne (Container-Einheiten), Seitenverhältnis aus --ratio (setzt

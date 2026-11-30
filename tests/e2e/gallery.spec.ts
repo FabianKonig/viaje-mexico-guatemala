@@ -411,7 +411,7 @@ test.describe('Videos (Clips)', () => {
     const video = dialog.locator('video');
     await expect(dialog).toBeHidden();
     await expect(video).toHaveAttribute('preload', 'none');
-    await expect(video).toHaveAttribute('controls', '');
+    await expect(video).not.toHaveAttribute('src', /.*/);
     expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
     expect(await video.evaluate((v: HTMLVideoElement) => v.autoplay)).toBe(false);
     // Vor dem Antippen wird die Videodatei nicht geladen.
@@ -424,6 +424,8 @@ test.describe('Videos (Clips)', () => {
     await expect(dialog.locator('[data-img]')).toBeHidden();
     await expect(video).toHaveAttribute('aria-label', /Testclip/);
     await expect(video).toHaveAttribute('src', /\.mp4$/);
+    await expect(video).toHaveAttribute('controls', '');
+    await expect(dialog.locator('[data-play]')).toBeHidden();
     await expect.poll(() => mp4.length).toBeGreaterThan(0);
     // Schließen gibt die Datei frei und der Fokus kehrt zur Kachel zurück
     await page.keyboard.press('Escape');
@@ -461,6 +463,9 @@ test.describe('Videos (Clips)', () => {
     await expect(dialog.locator('[data-img]')).toBeHidden();
     await expect(video).toHaveAttribute('poster', /-poster\.jpg$/);
     expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    await expect(video).not.toHaveAttribute('src', /.*/); // Datei erst nach Play (Firefox/Safari laden sonst vorab)
+    await expect(video).not.toHaveAttribute('controls', /.*/);
+    await expect(dialog.getByRole('button', { name: 'Video abspielen' })).toBeVisible();
     expect(mp4).toEqual([]);
     // Das Video füllt die Bühne sinnvoll aus und liegt im Fenster
     const box = (await video.boundingBox())!;
@@ -468,7 +473,11 @@ test.describe('Videos (Clips)', () => {
     expect(box.width).toBeGreaterThan(100);
     expect(box.x + box.width).toBeLessThanOrEqual(view.width);
     expect(box.y + box.height).toBeLessThanOrEqual(view.height);
-    // Pfeil im Video spult nur (blättert nicht), Pfeile außerhalb blättern
+    // Nach Play: Datei wird geladen, Bedienelemente erscheinen; Pfeil im Video spult nur (blättert nicht)
+    await dialog.getByRole('button', { name: 'Video abspielen' }).click();
+    await expect(video).toHaveAttribute('src', /\.mp4$/);
+    await expect(video).toHaveAttribute('controls', '');
+    await expect.poll(() => mp4.length).toBeGreaterThan(0);
     await video.focus();
     await page.keyboard.press('ArrowRight');
     await expect(count).toHaveText('21 / 30');
@@ -484,6 +493,7 @@ test.describe('Videos (Clips)', () => {
     await expect(dialog.locator('[data-img]')).toBeVisible();
     await expect(video).toBeHidden();
     await expect(video).not.toHaveAttribute('src', /.*/);
+    await expect(video).not.toHaveAttribute('controls', /.*/);
     // Zurück vom ersten Foto landet beim letzten Video
     await dialog.getByRole('button', { name: 'Zurück' }).click();
     await expect(count).toHaveText('30 / 30');

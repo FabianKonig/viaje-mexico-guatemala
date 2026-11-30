@@ -427,10 +427,12 @@ Alle Videos sind eigene Clips (`clips:`, Komponente `Videos.astro`, Klasse `.cli
   4:3, zugeschnitten, Standbild als Bild) mit Play-Symbol und Laufzeit „m:ss“ (`formatDuration`).
   Die Kachel ist ein Link auf das MP4 (`aria-label` „<title> abspielen, Dauer m:ss“). Mit JavaScript
   öffnet ein Tipp die **Lightbox der Fotos** (6.6, ein gemeinsames `<dialog>` in `Gallery.astro`) bei
-  diesem Video; sie enthält `<video controls playsinline preload="none">` und startet das angetippte
+  diesem Video; sie enthält `<video playsinline preload="none">` (`controls` erst nach dem Start) und startet das angetippte
   Video gleich (**nicht stumm**). Erst dann wird die Datei geladen, vorher nur das kleine Standbild
   (etwa 15 bis 60 KB). Wer mit „Weiter“, Pfeiltaste oder Wischen bei einem Video ankommt, sieht nur das
-  Standbild mit Play-Knopf des Players: **kein Autostart**, nichts wird geladen, und beim Weiterblättern
+  Standbild mit eigenem Play-Knopf (`[data-play]`): **kein Autostart**, das `<video>` hat dann weder `src` noch
+  `controls` (Firefox und Safari laden sonst trotz `preload="none"` schon beim Blättern). Erst ein Tipp auf
+  Play setzt `src`, schaltet die Bedienelemente des Browsers ein und startet es. Beim Weiterblättern
   und Schließen hält das Video an und gibt die Datei frei. Schließen per Knopf, Esc oder Klick auf den
   Hintergrund; der Fokus kehrt zur Kachel zurück. Ohne JavaScript öffnet
   der Link das MP4 im Player des Browsers. Der `title` steht im Fenster und im `aria-label`, nicht

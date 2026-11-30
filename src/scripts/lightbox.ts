@@ -24,6 +24,7 @@ export function initLightbox(doc: Document = document) {
 
   const img = dialog.querySelector<HTMLImageElement>('[data-img]')!;
   const video = dialog.querySelector<HTMLVideoElement>('[data-video]')!;
+  const playBtn = dialog.querySelector<HTMLButtonElement>('[data-play]')!;
   const caption = dialog.querySelector<HTMLElement>('[data-caption]')!;
   const info = dialog.querySelector<HTMLElement>('[data-info]')!;
   const count = dialog.querySelector<HTMLElement>('[data-count]')!;
@@ -97,7 +98,21 @@ export function initLightbox(doc: Document = document) {
     video.pause();
     video.removeAttribute('src');
     video.removeAttribute('poster');
+    video.controls = false;
     video.load();
+    playBtn.hidden = true;
+  }
+
+  /**
+   * Erst jetzt bekommt das Video seine Datei (und die Bedienelemente des Browsers). Vorher steht dort nur
+   * das Standbild mit unserem Play-Knopf: Firefox und Safari laden sonst trotz preload="none" schon beim
+   * Blättern los.
+   */
+  function startVideo() {
+    video.src = links[index].href;
+    video.controls = true;
+    playBtn.hidden = true;
+    void video.play().catch(() => undefined);
   }
 
   /**
@@ -132,9 +147,9 @@ export function initLightbox(doc: Document = document) {
       video.style.setProperty('--ratio', String(w / h));
       video.setAttribute('aria-label', link.dataset.title ?? '');
       video.poster = link.dataset.poster ?? '';
-      video.src = link.href; // preload="none": geladen wird erst beim Abspielen
       // Nur wenn der Leser die Videokachel selbst angetippt hat, startet es gleich (Nutzergeste, mit Ton)
-      if (play) void video.play().catch(() => undefined);
+      if (play) startVideo();
+      else playBtn.hidden = false;
     } else {
       const thumb = link.querySelector('img');
       img.src = link.href;
@@ -217,6 +232,7 @@ export function initLightbox(doc: Document = document) {
     });
   });
 
+  playBtn.addEventListener('click', startVideo);
   prev.addEventListener('click', () => show(index - 1));
   next.addEventListener('click', () => show(index + 1));
   close.addEventListener('click', () => dialog.close());
