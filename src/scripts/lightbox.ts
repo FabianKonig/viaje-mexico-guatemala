@@ -1,7 +1,9 @@
 /**
- * Lightbox für die Fotogalerie (Progressive Enhancement):
+ * Lightbox für Fotos und Videos (Progressive Enhancement):
  * <dialog> mit showModal, Zähler, Schließen, Vor/Zurück, Tastatur (Esc, ←, →), Wischen,
- * Fokus kehrt beim Schließen zum auslösenden Foto zurück. Große Bilder werden erst bei Bedarf geladen.
+ * Fokus kehrt beim Schließen zur auslösenden Kachel zurück. Große Bilder werden erst bei Bedarf geladen.
+ * Die Reihenfolge ist die der Seite: erst alle Fotos, dann alle Videos (eigene Clips), danach wieder das
+ * erste Foto. Ein Video zeigt zunächst nur sein Standbild und lädt erst nach dem Abspielen (Play).
  * Auf Touchgeräten startet beim Öffnen automatisch der Vollbildmodus des Browsers (Adresszeile weg,
  * mehr Platz fürs Foto); ein Knopf beendet ihn wieder, und diese Wahl gilt für den Rest der Sitzung.
  */
@@ -9,12 +11,20 @@
 export const EMPTY_IMAGE =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
+/** Höhe der Bedienleiste des Browser-Players am unteren Rand des Videos (px), dort wird nicht geblättert. */
+const CONTROLS_HEIGHT = 56;
+
 export function initLightbox(doc: Document = document) {
   const dialog = doc.querySelector<HTMLDialogElement>('[data-lightbox]');
-  const links = [...doc.querySelectorAll<HTMLAnchorElement>('[data-lightbox-item]')];
+  const links = [
+    ...doc.querySelectorAll<HTMLAnchorElement>('[data-lightbox-item], [data-clip-item]'),
+  ];
+  const isClip = (l: HTMLAnchorElement) => l.hasAttribute('data-clip-item');
   if (!dialog || links.length === 0 || typeof dialog.showModal !== 'function') return;
 
   const img = dialog.querySelector<HTMLImageElement>('[data-img]')!;
+  const video = dialog.querySelector<HTMLVideoElement>('[data-video]')!;
+  const playBtn = dialog.querySelector<HTMLButtonElement>('[data-play]')!;
   const caption = dialog.querySelector<HTMLElement>('[data-caption]')!;
   const info = dialog.querySelector<HTMLElement>('[data-info]')!;
   const count = dialog.querySelector<HTMLElement>('[data-count]')!;
@@ -79,8 +89,31 @@ export function initLightbox(doc: Document = document) {
 
   const preload = (i: number) => {
     const l = links[(i + links.length) % links.length];
-    if (l) new Image().src = l.href;
+    // Videos laden erst nach dem Abspielen; vorab nur ihr kleines Standbild
+    if (l) new Image().src = isClip(l) ? (l.dataset.poster ?? '') : l.href;
   };
+
+  /** Video anhalten und die Datei freigeben (laufenden Abruf abbrechen). */
+  function resetVideo() {
+    video.pause();
+    video.removeAttribute('src');
+    video.removeAttribute('poster');
+    video.controls = false;
+    video.load();
+    playBtn.hidden = true;
+  }
+
+  /**
+   * Erst jetzt bekommt das Video seine Datei (und die Bedienelemente des Browsers). Vorher steht dort nur
+   * das Standbild mit unserem Play-Knopf: Firefox und Safari laden sonst trotz preload="none" schon beim
+   * Blättern los.
+   */
+  function startVideo() {
+    video.src = links[index].href;
+    video.controls = true;
+    playBtn.hidden = true;
+    void video.play().catch(() => undefined);
+  }
 
   /**
    * Kameraangaben in Stücke teilen (Kamera, Blende, Verschlusszeit, ISO, Brennweite), damit ein
@@ -100,14 +133,30 @@ export function initLightbox(doc: Document = document) {
     );
   }
 
-  function show(i: number) {
+  function show(i: number, play = false) {
     index = (i + links.length) % links.length;
     const link = links[index];
-    const thumb = link.querySelector('img');
-    img.src = link.href;
-    img.width = Number(link.dataset.width) || 0;
-    img.height = Number(link.dataset.height) || 0;
-    img.alt = thumb?.alt ?? '';
+    const clip = isClip(link);
+    resetVideo();
+    img.hidden = clip;
+    video.hidden = !clip;
+    if (clip) {
+      img.src = EMPTY_IMAGE;
+      const w = Number(link.dataset.width) || 16;
+      const h = Number(link.dataset.height) || 9;
+      video.style.setProperty('--ratio', String(w / h));
+      video.setAttribute('aria-label', link.dataset.title ?? '');
+      video.poster = link.dataset.poster ?? '';
+      // Nur wenn der Leser die Videokachel selbst angetippt hat, startet es gleich (Nutzergeste, mit Ton)
+      if (play) startVideo();
+      else playBtn.hidden = false;
+    } else {
+      const thumb = link.querySelector('img');
+      img.src = link.href;
+      img.width = Number(link.dataset.width) || 0;
+      img.height = Number(link.dataset.height) || 0;
+      img.alt = thumb?.alt ?? '';
+    }
     const text = link.dataset.caption ?? '';
     caption.textContent = text;
     caption.hidden = text === '';
@@ -166,7 +215,7 @@ export function initLightbox(doc: Document = document) {
 
   function open(i: number, from: HTMLElement) {
     opener = from;
-    show(i);
+    show(i, isClip(links[i]));
     doc.documentElement.classList.add('has-lightbox');
     dialog!.showModal();
     // Muss im Klick selbst geschehen (Nutzergeste); der Browser verlangt sie
@@ -183,6 +232,7 @@ export function initLightbox(doc: Document = document) {
     });
   });
 
+  playBtn.addEventListener('click', startVideo);
   prev.addEventListener('click', () => show(index - 1));
   next.addEventListener('click', () => show(index + 1));
   close.addEventListener('click', () => dialog.close());
@@ -190,9 +240,12 @@ export function initLightbox(doc: Document = document) {
     doc.documentElement.classList.remove('has-lightbox');
     fsExit();
     img.src = EMPTY_IMAGE;
+    resetVideo();
     opener?.focus();
   });
   dialog.addEventListener('keydown', (e) => {
+    // Im Video spulen die Pfeiltasten (Player des Browsers); geblättert wird per Knopf oder außerhalb
+    if (e.target === video) return;
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       show(index - 1);
@@ -217,6 +270,9 @@ export function initLightbox(doc: Document = document) {
   let tracking = false;
   stage.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
+    // Auf der Bedienleiste des Players (unterer Rand des Videos) gehört das Wischen dem Fortschrittsbalken
+    if (e.target === video && e.clientY > video.getBoundingClientRect().bottom - CONTROLS_HEIGHT)
+      return;
     tracking = true;
     startX = e.clientX;
     startY = e.clientY;

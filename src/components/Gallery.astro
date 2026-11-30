@@ -2,6 +2,8 @@
 /**
  * Fotogalerie: Raster (.media-grid, global.css) mit Vorschaubildern (400/800 px, Lazy Loading, feste Seitenverhältnisse).
  * Ohne JavaScript öffnet ein Klick die große Version direkt; mit JavaScript die Lightbox.
+ * Die Lightbox (<dialog>) steht immer auf der Seite und blättert auch durch die Videokacheln
+ * (`data-clip-item`, siehe Videos.astro): erst alle Fotos, dann alle Videos.
  */
 import type { PhotoRef } from '../lib/content';
 import { photoMedia } from '../lib/media';
@@ -76,7 +78,7 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
   </section>
 )}
 
-<dialog class="lightbox" aria-label="Foto in Großansicht" data-lightbox>
+<dialog class="lightbox" aria-label="Großansicht" data-lightbox>
   <div class="lightbox__bar">
     <p class="lightbox__count" aria-live="polite" data-count></p>
     <div class="lightbox__actions">
@@ -103,6 +105,10 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
     <div class="lightbox__photo">
       <div class="lightbox__frame">
         <img class="lightbox__img" src={EMPTY_IMAGE} alt="" data-img />
+        <video class="lightbox__video" playsinline preload="none" hidden data-video></video>
+        <button class="lightbox__play" type="button" hidden data-play>
+          <span class="visually-hidden">Video abspielen</span>
+        </button>
       </div>
       <div class="lightbox__info-row" data-info-row>
         <p class="lightbox__info" data-info hidden></p>
@@ -112,11 +118,11 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
   </figure>
   <button class="lightbox__btn lightbox__nav lightbox__prev" type="button" data-prev>
     <span aria-hidden="true">‹</span>
-    <span class="visually-hidden">Vorheriges Foto</span>
+    <span class="visually-hidden">Zurück</span>
   </button>
   <button class="lightbox__btn lightbox__nav lightbox__next" type="button" data-next>
     <span aria-hidden="true">›</span>
-    <span class="visually-hidden">Nächstes Foto</span>
+    <span class="visually-hidden">Weiter</span>
   </button>
 </dialog>
 
@@ -246,6 +252,51 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
   }
   /* Höhe: Platz der Bühne minus Kamera-Kasten und Bildunterschrift (--reserve, misst lightbox.ts), damit
      das Foto – und damit der Kamera-Kasten darunter – nie breiter als das Foto selbst wird */
+  .lightbox__frame {
+    position: relative;
+  }
+  /* Play-Knopf über dem Standbild: runder Kreis mit Dreieck, mittig */
+  .lightbox__play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    border: 2px solid var(--card);
+    border-radius: 50%;
+    background: rgb(43 29 22 / 0.7);
+    cursor: pointer;
+  }
+  .lightbox__play::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-35%, -50%);
+    border-style: solid;
+    border-width: 14px 0 14px 22px;
+    border-color: transparent transparent transparent var(--card);
+  }
+  .lightbox__play:focus-visible {
+    outline: 3px solid var(--marigold);
+    outline-offset: 3px;
+  }
+  .lightbox__img[hidden],
+  .lightbox__video[hidden],
+  .lightbox__play[hidden] {
+    display: none;
+  }
+  /* Video: so groß wie möglich in der Bühne (Container-Einheiten), Seitenverhältnis aus --ratio (setzt
+     lightbox.ts); ein Video hat weder Kamera-Kasten noch Bildunterschrift. */
+  .lightbox__video {
+    display: block;
+    width: min(calc(100cqw - 4px), calc((100cqh - 4px) * var(--ratio, 1.7778)));
+    height: auto;
+    aspect-ratio: var(--ratio, 1.7778);
+    background: #000;
+    object-fit: contain;
+  }
   .lightbox__img {
     display: block;
     min-height: 0;
