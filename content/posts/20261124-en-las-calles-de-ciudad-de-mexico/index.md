@@ -1,7 +1,7 @@
 ---
 title: 'En las calles de Ciudad de México'
 titleDe: 'Auf den Straßen von Mexiko-Stadt'
-cover: 10.jpg
+cover: 24.jpg
 place: ciudad-de-mexico
 photos:
   - file: 19.jpg
@@ -17,17 +17,17 @@ photos:
     alt: 'Foto 5 von 20'
   - file: 04.jpg
     alt: 'Foto 6 von 20'
-  - file: 05.jpg
+  - file: 21.jpg
     alt: 'Foto 7 von 20'
   - file: 06.jpg
     alt: 'Foto 8 von 20'
   - file: 07.jpg
     alt: 'Foto 9 von 20'
-  - file: 08.jpg
+  - file: 22.jpg
     alt: 'Foto 10 von 20'
-  - file: 09.jpg
+  - file: 23.jpg
     alt: 'Foto 11 von 20'
-  - file: 10.jpg
+  - file: 24.jpg
     alt: 'Foto 12 von 20'
   - file: 11.jpg
     alt: 'Foto 13 von 20'
@@ -43,7 +43,7 @@ photos:
     alt: 'Foto 18 von 20'
   - file: 17.jpg
     alt: 'Foto 19 von 20'
-  - file: 18.jpg
+  - file: 25.jpg
     alt: 'Foto 20 von 20'
 translation:
   source_sha256: '141d3b9a56d174802e648e617617ab29e93df87ec464d27e9bb87ad4a78e5319'
