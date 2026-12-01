@@ -6,8 +6,9 @@ neuen Beitrag hinzuzufügen und die Seite zu pflegen. Die vollständige Spezifik
 
 ## Projektziel
 
-Zweisprachiger Reiseblog „Un viaje a México y Guatemala“ (23.11.2026 bis 3.2.2027). Der Autor schreibt
-auf Spanisch (Anfänger, teils gemischt mit eigenem Deutsch). Die Seite zeigt das **Original
+Zweisprachiges Reisetagebuch „Un viaje a México y Guatemala“ (23.11.2026 bis 3.2.2027), auch als
+Erinnerung für den Autor. Er schreibt einige Beiträge auf Spanisch (Anfänger, teils gemischt mit eigenem
+Deutsch, zum Üben), andere auf Deutsch. Die Seite zeigt das **Original
 unverändert** und daneben eine **deutsche Übersetzung**. Leser: Familie und Freunde (oft wenig
 technikaffin), Link geht nur an ausgewählte Freunde. Statische Seite (Astro) auf GitHub Pages unter
 <https://viaje.fabiankonig.de>.
