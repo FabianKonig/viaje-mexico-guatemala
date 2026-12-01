@@ -1,6 +1,6 @@
 ---
-title: 'Sismo'
-titleDe: 'Erdbeben'
+title: 'Mi primer sismo'
+titleDe: 'Mein erstes Erdbeben'
 place: oaxaca
 coverGenerated: cover.jpg
 translation:
