@@ -101,7 +101,7 @@ export const inInsetRegion = (p: { lat: number; lon: number }): boolean =>
 
 export const VARIANTS = {
   desktop: { width: 800, markerR: 13, fontSize: 15, cluster: 30 },
-  mobile: { width: 400, markerR: 22, fontSize: 21, cluster: 44 },
+  mobile: { width: 400, markerR: 15, fontSize: 15, cluster: 32 },
   inset: { width: 400, markerR: 17, fontSize: 17 },
 } as const;
 
@@ -332,6 +332,7 @@ function overview(
   bbox: BBox,
   v: { width: number; markerR: number; fontSize: number },
   withFrame: boolean,
+  withHere = true,
 ): MapView {
   const p = makeProjection(bbox, v.width);
   const [fx0, fy0] = p.project([INSET_REGION.minLon, INSET_REGION.maxLat]);
@@ -362,7 +363,7 @@ function overview(
   });
   const cur = numbered.findIndex((n) => n.current);
   let here: MapView['here'] = null;
-  if (cur >= 0) {
+  if (withHere && cur >= 0) {
     const r = v.markerR;
     const pill = pills.find((pl) => pl.current);
     const anchor = pill ? pillBox(pill, r) : markerBox({ x: xy[cur][0], y: xy[cur][1] }, r);
@@ -476,7 +477,8 @@ export function buildRouteMap(places: Place[]): RouteMap {
     places: numbered,
     current: numbered[numbered.length - 1],
     desktop: overview(numbered, groups, DESKTOP_BBOX, VARIANTS.desktop, hasInset),
-    mobile: overview(numbered, groups, mobileBox, VARIANTS.mobile, hasInset),
+    // am Handy ohne Schild „Aquí estoy“: der pulsierende Punkt und die Legende genügen
+    mobile: overview(numbered, groups, mobileBox, VARIANTS.mobile, hasInset, false),
     inset: hasInset ? inset(members) : null,
   };
 }
