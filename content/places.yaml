@@ -14,3 +14,9 @@
   lon: -98.3064
   country: MX
   arrived: 2026-11-27
+- id: oaxaca
+  name: Oaxaca
+  lat: 17.0732
+  lon: -96.7266
+  country: MX
+  arrived: 2026-11-29
