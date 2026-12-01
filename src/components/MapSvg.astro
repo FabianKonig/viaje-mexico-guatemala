@@ -214,6 +214,12 @@ const { markerR: r, fontSize: fs } = view;
     transform-box: fill-box;
     transform-origin: center;
   }
+  /* am Handy kein Schild „Aquí estoy“ (auch nicht im Ausschnitt): der pulsierende Punkt und die Legende genügen */
+  @media (max-width: 599px) {
+    .here {
+      display: none;
+    }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .halo {
       animation: pulse 2.4s ease-in-out infinite;

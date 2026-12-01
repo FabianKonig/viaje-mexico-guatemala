@@ -13,6 +13,7 @@ import {
   placeLabel,
   spreadMarkers,
   DESKTOP_BBOX,
+  VARIANTS,
 } from '../../src/lib/map';
 
 const P = (id: string, lat: number, lon: number, country: 'MX' | 'GT' = 'MX'): Place => ({
@@ -47,7 +48,7 @@ describe('Routenkarte: Ortsliste und Nummerierung', () => {
     expect(map.desktop.markers).toEqual([expect.objectContaining({ number: 1, current: true })]);
     expect(map.desktop.route).toBeNull();
     expect(map.desktop.here).not.toBeNull();
-    expect(map.mobile.here).not.toBeNull();
+    expect(map.mobile.here).toBeNull(); // Handy: ohne Schild, der pulsierende Punkt genügt
     expect(map.inset).toBeNull();
     expect(map.desktop.regionFrame).toBeNull();
     expect(map.places[0].inInset).toBe(false);
@@ -201,9 +202,10 @@ describe('Routenkarte: Erzeugung', () => {
     expect(map.desktop.route?.split('L')).toHaveLength(fixture.length);
   });
 
-  it('Handy: nur der Süden, große Marker; erweitert sich für Orte im Norden', () => {
+  it('Handy: nur der Süden, kleine Marker (kleiner als vorher); erweitert sich für Orte im Norden', () => {
     const south = buildRouteMap(fixture);
-    expect(south.mobile.markerR).toBeGreaterThanOrEqual(20);
+    expect(south.mobile.markerR).toBeGreaterThanOrEqual(14);
+    expect(south.mobile.markerR).toBeLessThan(VARIANTS.inset.markerR);
     const north = buildRouteMap([...fixture, P('tijuana', 32.5, -117.0)]);
     expect(north.mobile.height / north.mobile.width).toBeGreaterThan(
       south.mobile.height / south.mobile.width,

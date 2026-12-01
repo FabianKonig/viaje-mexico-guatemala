@@ -79,7 +79,7 @@ test('Legende am Computer: spaltenweise (erst links von oben nach unten, dann re
 });
 
 for (const width of [320, 390]) {
-  test(`Handy ${width}px: Südkarte mit Markern ≥ 28px, Ausschnitt darunter, Legende einspaltig`, async ({
+  test(`Handy ${width}px: Südkarte mit Markern ≥ 20px und ohne Schild „Aquí estoy“, Ausschnitt darunter, Legende einspaltig`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -89,8 +89,10 @@ for (const width of [320, 390]) {
     await expect(map.locator('svg.map--desktop')).toBeHidden();
     for (const dot of await map.locator('svg.map--mobile .marker__dot').all()) {
       const box = (await dot.boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(28);
+      expect(box.width).toBeGreaterThanOrEqual(20);
     }
+    await expect(map.locator('[data-here]:visible')).toHaveCount(0);
+    await expect(map.locator('svg.map--mobile .is-current .halo')).toHaveCount(1);
     const ov = (await map.locator('svg.map--mobile').boundingBox())!;
     const ins = (await map.locator('[data-inset]').first().boundingBox())!;
     expect(ins.y).toBeGreaterThan(ov.y + ov.height - 1);

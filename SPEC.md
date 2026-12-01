@@ -485,7 +485,7 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
   pinkem Halo (pulsiert nur ohne `prefers-reduced-motion`). Route: gestrichelte Linie in Terrakotta in
   Reihenfolge der Liste. Das Schild „Aquí estoy“ wird so platziert, dass es keine Marker verdeckt.
 - **Nahe Orte:** Liegen Orte in einer Gesamtkarte näher als ihr Markerdurchmesser (Computer 30
-  Einheiten bei 800 Breite ≈ 28px; Handy 44 Einheiten bei 400 Breite), werden sie (auch über
+  Einheiten bei 800 Breite ≈ 28px; Handy 32 Einheiten bei 400 Breite), werden sie (auch über
   Ketten) zusammengefasst. Gruppen beider Varianten werden vereinigt, damit beide dieselben Gruppen
   zeigen. Jede Gruppe erscheint als rosa Pille mit Nummernbereich („1–3“, Lücken als „1, 3“, auch
   „1–3, 9, 14“). Welche Orte darin stecken, sagt die Legende. Freistehende Orte bleiben nummerierte
@@ -505,8 +505,10 @@ YouTube wird nicht verwendet. `videos:` im Frontmatter ist ein Fehler (Hinweis a
   es nicht; ein Feld `region` in der Ortsliste gibt es nicht.
 - **Layout:** Der Ausschnitt steht rechts neben der Gesamtkarte, am Handy darunter.
 - **Handy (< 600px):** eigene Gesamtkarte nur mit dem Süden (Reiseregion, erweitert sich automatisch,
-  falls ein Ort weiter nördlich liegt), Marker mind. 28px auf dem Bildschirm (getestet bei 320px),
-  größere Schrift. Umschaltung per CSS zwischen zwei SVGs (kein JavaScript).
+  falls ein Ort weiter nördlich liegt), kleinere Marker (Radius 15 Einheiten bei 400 Breite, mind. 20px
+  auf dem Bildschirm, getestet bei 320px; Wunsch des Autors: sie sollen wenig Fläche verdecken) und
+  **ohne Schild „Aquí estoy“** (weder in der Gesamtkarte noch im Ausschnitt): der pulsierende rosa
+  Punkt und die Legende genügen. Umschaltung per CSS zwischen zwei SVGs (kein JavaScript).
 - **Legende** (`<ol>`): Nummer und spanischer Name, aktueller Ort mit Etikett „Aquí estoy“ und
   rosa Nummer, Orte im Ausschnitt mit gelber Nummer. Am Computer **spaltenweise** (erst die linke
   Spalte von oben nach unten, dann die nächste; CSS-Spalten, Mindestbreite 200px), am Handy
