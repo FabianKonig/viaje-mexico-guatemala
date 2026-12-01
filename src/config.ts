@@ -6,7 +6,7 @@ export const SITE = {
   title: 'Un viaje a México y Guatemala',
   shortTitle: 'Viaje MX·GT',
   description:
-    'Mein Reisetagebuch aus México und Guatemala, auf Spanisch geschrieben, mit deutscher Übersetzung.',
+    'Persönliches Reisetagebuch mit Fotos und Videos, teils auf Spanisch mit deutscher Übersetzung.',
   lang: 'de',
   ownerName: 'Fabian König',
   ownerStreet: 'Sandweg 34',

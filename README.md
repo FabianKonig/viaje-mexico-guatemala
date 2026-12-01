@@ -1,6 +1,6 @@
 # Un viaje a México y Guatemala
 
-Zweisprachiger Reiseblog (Spanisch im Original, deutsche Übersetzung) als statische Seite,
+Zweisprachiges Reisetagebuch (Original teils auf Spanisch, deutsche Übersetzung daneben) als statische Seite,
 gebaut mit [Astro](https://astro.build) und ausgeliefert über GitHub Pages unter
 <https://viaje.fabiankonig.de>.
 

@@ -6,10 +6,12 @@ Tests (`tests/unit/spec-sync.test.ts`).
 
 ## 1. Ziel
 
-Öffentlicher, zweisprachiger Reiseblog als statische Seite. Der Autor reist vom **23. November 2026
-bis 3. Februar 2027** durch Mexiko und Guatemala und schreibt unregelmäßig Beiträge auf Spanisch
-(Anfängerniveau, teils mit eigenem Deutsch gemischt) mit Fotos. Leser sind vor allem Familie und
-Freunde, viele davon wenig technikaffin. Den Link bekommen nur ausgewählte Freunde (keine Gruppe), es gibt
+Zweisprachiges Reisetagebuch als statische Seite. Der Autor reist vom **23. November 2026
+bis 3. Februar 2027** durch Mexiko und Guatemala und hält seine Erlebnisse mit Fotos und Videos fest,
+auch als eigene Erinnerung für später. Einige Beiträge schreibt er auf Spanisch, um sein Spanisch
+zu verbessern (Anfängerniveau, teils mit eigenem Deutsch gemischt), andere auf Deutsch; die deutsche
+Übersetzung steht immer daneben. Leser sind vor allem Familie und
+Freunde, die zum Mitlesen eingeladen sind, viele davon wenig technikaffin. Den Link bekommen nur ausgewählte Freunde (keine Gruppe), es gibt
 keine Kommentare.
 
 - Adresse: <https://viaje.fabiankonig.de> (GitHub Pages, eigene Subdomain, HTTPS erzwungen)
