@@ -50,7 +50,8 @@ test('Touch-Ziele sind mindestens 44px hoch', async ({ page }) => {
 });
 
 test('Barrierefreiheit (axe): geöffnete Lightbox', async ({ page }) => {
-  await page.goto(latestRealPost().url);
+  // Testbeitrag mit Fotos: echte Beiträge können auch ohne Fotos erscheinen
+  await page.goto(PREVIEW_URL + 'entradas/20261202-veinte-fotos/');
   await page.locator('.gallery__link').first().click();
   await expect(page.locator('dialog[data-lightbox]')).toBeVisible();
   const results = await new AxeBuilder({ page })
