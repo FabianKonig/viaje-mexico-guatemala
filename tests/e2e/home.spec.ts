@@ -1,4 +1,4 @@
-import { test, expect, PREVIEW_URL, expectNoProblems } from './fixtures';
+import { test, expect, PREVIEW_URL, expectNoProblems, realPostCount } from './fixtures';
 
 test.describe('Startseite', () => {
   test('zeigt Titel, Profilbild, Karte, Beiträge und Palabrita', async ({ page, problems }) => {
@@ -164,10 +164,15 @@ test.describe('Ältere Beiträge', () => {
     await ctx.close();
   });
 
-  test('bis 6 Beiträge gibt es das Feld nicht (Startseite mit echten Inhalten)', async ({
-    page,
-  }) => {
+  test('Feld nur bei mehr als 6 Beiträgen (Startseite mit echten Inhalten)', async ({ page }) => {
+    // Die Zahl der echten Beiträge wächst; der Test darf sich nicht auf eine feste Zahl stützen.
+    const total = realPostCount();
     await page.goto('./');
-    await expect(page.locator('#aeltere-beitraege')).toHaveCount(0);
+    await expect(page.locator('.post-card')).toHaveCount(Math.min(total, 6));
+    if (total <= 6) {
+      await expect(page.locator('#aeltere-beitraege')).toHaveCount(0);
+    } else {
+      await expect(page.locator('#aeltere-beitraege .older__count')).toHaveText(`(${total - 6})`);
+    }
   });
 });
