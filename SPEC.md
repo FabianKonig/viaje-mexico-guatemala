@@ -94,6 +94,7 @@ tests/
 | `OUT_DIR` | Ausgabeordner | `dist` |
 | `CONTENT_DIR` | Inhaltsordner | `content` |
 | `PREVIEW` | `true` = Vorschau (kein Service Worker) | aus |
+| `SHOW_HIDDEN` | `1` = auch Beiträge mit `hidden: true` bauen (nur lokale Vorschau, nie die Veröffentlichung) | aus |
 
 Alle internen Links und Ressourcen werden über den Basispfad gebildet (`src/lib/paths.ts`). Die
 Seite funktioniert unverändert unter `/` und unter Unterpfaden (getestet mit `/pr-preview/pr-1/`).
@@ -111,6 +112,7 @@ Ein Beitrag ist ein Ordner `content/posts/JJJJMMTT-slug/` mit `index.md` (nur Fr
 | `title` | ja | Titel wie vom Autor geschrieben |
 | `titleDe` | nein | deutsche Übersetzung des Titels |
 | ~~`date`~~ | – | **entfällt**: das Datum des Beitrags steht allein im Ordnernamen `JJJJMMTT-slug`; `date` im Frontmatter ist ein Build-Fehler |
+| `hidden` | nein | `true` = noch nicht freigegeben: der Beitrag wird geprüft, aber **nicht gebaut** (keine Seite, keine Medien, kein Eintrag in Startseite, „Vorheriger/Nächster“, Service Worker). Die Karte bleibt unverändert (Orte stehen weiter in `places.yaml`). Freigabe = Zeile entfernen. Nur `true` ist erlaubt. `check-dist.mjs` bricht ab, wenn ein versteckter Beitrag in der Ausgabe auftaucht (außer bei `SHOW_HIDDEN=1`). Das Repository ist öffentlich: der Beitrag ist dort lesbar, nur nicht auf der Seite |
 | `place` | nein | `id` aus `places.yaml`; fehlt der Ort, zeigt der Beitrag nur den Tag |
 | `cover` | nein | Titelbild: `file` eines Fotos aus `photos` (Beitragskarte, Vorschau, WhatsApp-Bild). Fehlt es, gilt das erste Foto. Die Reihenfolge der Fotos bleibt chronologisch, das Titelbild muss nicht das erste sein |
 | `coverGenerated` | nein | selbst gezeichnetes Titelbild: Dateiname (`.jpg`/`.png`/`.webp`) direkt im Beitragsordner, erzeugt mit `scripts/make-cover.mjs` aus der eingecheckten, nie veröffentlichten Quelle `cover.svg` (1600×1200, reproduzierbar: gleiche SVG, gleiches Bild; Regeln: [AGENTS.md › Titelbild](AGENTS.md#titelbild-anweisung-im-google-doc)). Nur Vorschau (Beitragskarte, WhatsApp-Bild), **nicht** in `photos` und nicht in der Medienliste; ersetzt das Foto-Titelbild und schließt `cover` aus (Build-Fehler). Alt-Text „Titelbild“ |
