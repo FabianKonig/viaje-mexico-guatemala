@@ -11,17 +11,23 @@ interface Seg {
 
 function postsIn(contentDir: string, baseUrl: string) {
   const dir = path.join(contentDir, 'posts');
-  return fs.readdirSync(dir).map((slug) => {
+  const all = fs.readdirSync(dir).map((slug) => {
     const index = fs.readFileSync(path.join(dir, slug, 'index.md'), 'utf8');
     const fm = YAML.parse(index.split(/^---$/m)[1]);
-    return {
-      slug,
-      url: `${baseUrl}entradas/${slug}/`,
-      original: fs.readFileSync(path.join(dir, slug, 'original.md'), 'utf8'),
-      segments: fm.translation.segments as Seg[],
-      title: fm.title as string,
-    };
+    return { slug, fm };
   });
+  // Noch nicht freigegebene Beiträge (`hidden: true`) gibt es auf der Seite nicht.
+  return all
+    .filter(({ fm }) => fm.hidden !== true)
+    .map(({ slug, fm }) => {
+      return {
+        slug,
+        url: `${baseUrl}entradas/${slug}/`,
+        original: fs.readFileSync(path.join(dir, slug, 'original.md'), 'utf8'),
+        segments: fm.translation.segments as Seg[],
+        title: fm.title as string,
+      };
+    });
 }
 
 const ALL = [...postsIn('content', ROOT_URL), ...postsIn('tests/fixtures/content', PREVIEW_URL)];

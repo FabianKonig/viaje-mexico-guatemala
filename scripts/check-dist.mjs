@@ -7,6 +7,8 @@
  *  - HTML-Validierung (html-validate)
  *  - Seitengewicht der Startseite ohne Fotos (Budget fürs Handy-Netz)
  *  - Gesamtgröße der Seite (GitHub Pages: 1 GB; Warnung ab 700 MiB, Fehler ab 900 MiB)
+ *  - noch nicht freigegebene Beiträge (`hidden: true`) sind nirgends in der Ausgabe (Seite, Medien,
+ *    Verweise), außer bei `SHOW_HIDDEN=1` (lokale Vorschau)
  * Aufruf: node scripts/check-dist.mjs [ordner] [basispfad]
  */
 import fs from 'node:fs';
@@ -30,6 +32,18 @@ export function distSizeStatus(bytes) {
 /** Budget: Startseite (HTML + CSS + JS + Schriften + SVG/Icons, ohne Fotos) in Bytes. */
 export const HOME_BUDGET = 260 * 1024;
 
+/** Ordnernamen der Beiträge mit `hidden: true` im Frontmatter (noch nicht freigegeben). */
+export function hiddenSlugs(contentDir = process.env.CONTENT_DIR || 'content') {
+  const postsDir = path.join(contentDir, 'posts');
+  if (!fs.existsSync(postsDir)) return [];
+  return fs.readdirSync(postsDir).filter((slug) => {
+    const index = path.join(postsDir, slug, 'index.md');
+    if (!fs.existsSync(index)) return false;
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(index, 'utf8'));
+    return !!front && /^hidden:\s*true\s*$/m.test(front[1]);
+  });
+}
+
 function walk(dir) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
@@ -49,9 +63,29 @@ function resolveLocal(dist, base, pageFile, url) {
   return { ok: fs.existsSync(file), why: `${abs} fehlt` };
 }
 
-export async function checkDist(dist = 'dist', base = '/') {
+export async function checkDist(
+  dist = 'dist',
+  base = '/',
+  {
+    contentDir = process.env.CONTENT_DIR || 'content',
+    showHidden = ['1', 'true'].includes(process.env.SHOW_HIDDEN ?? ''),
+  } = {},
+) {
   const problems = [];
   const files = walk(dist);
+  if (!showHidden) {
+    for (const slug of hiddenSlugs(contentDir)) {
+      for (const file of files) {
+        const rel = path.relative(dist, file).split(path.sep).join('/');
+        if (rel.includes(slug))
+          problems.push(`${rel}: Beitrag ${slug} ist nicht freigegeben (hidden)`);
+        else if (/\.(html|xml|json|js|webmanifest|txt)$/.test(rel)) {
+          if (fs.readFileSync(file, 'utf8').includes(slug))
+            problems.push(`${rel}: verweist auf nicht freigegebenen Beitrag ${slug} (hidden)`);
+        }
+      }
+    }
+  }
   const pages = files.filter((f) => f.endsWith('.html'));
   for (const file of pages) {
     const html = fs.readFileSync(file, 'utf8');

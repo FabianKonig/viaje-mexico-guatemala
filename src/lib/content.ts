@@ -52,6 +52,8 @@ export interface Post {
   title: string;
   titleDe?: string;
   date: string;
+  /** Noch nicht freigegeben (`hidden: true`): wird nicht gebaut und nicht veröffentlicht. */
+  hidden?: true;
   place?: Place;
   photos: PhotoRef[];
   /** Titelbild (Vorschau, WhatsApp): `cover` im Frontmatter, sonst das erste Foto. */
@@ -146,6 +148,9 @@ export function validatePost(
   if (sm && !isYmd(date)) at('Ordnername beginnt nicht mit einem gültigen Datum (JJJJMMTT)');
   if (data.date !== undefined)
     at('date im Frontmatter ist nicht erlaubt: das Datum steht im Ordnernamen (JJJJMMTT-slug)');
+  // `hidden: true` = noch nicht freigegeben (nur `true` ist sinnvoll; Freigabe = Zeile entfernen)
+  if (data.hidden !== undefined && data.hidden !== true)
+    at('hidden darf nur true sein (zum Freigeben die Zeile entfernen)');
   let place: Place | undefined;
   if (data.place !== undefined) {
     place = places.find((p) => p.id === data.place);
@@ -266,6 +271,7 @@ export function validatePost(
       title: data.title as string,
       ...(data.titleDe ? { titleDe: data.titleDe as string } : {}),
       date,
+      ...(data.hidden === true ? { hidden: true as const } : {}),
       ...(place ? { place } : {}),
       photos,
       ...(cover ? { cover } : {}),

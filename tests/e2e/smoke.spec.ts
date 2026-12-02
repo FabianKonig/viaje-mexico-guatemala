@@ -25,3 +25,13 @@ test('keine Cookies', async ({ page, context }) => {
   await page.waitForLoadState('networkidle');
   expect(await context.cookies()).toEqual([]);
 });
+
+test('noch nicht freigegebener Beitrag (hidden: true) ist nicht erreichbar und nicht verlinkt', async ({
+  page,
+}) => {
+  const slug = '20261204-noch-versteckt';
+  const res = await page.goto(`${PREVIEW_URL}entradas/${slug}/`);
+  expect(res?.status()).toBe(404);
+  await page.goto(PREVIEW_URL);
+  expect(await page.content()).not.toContain(slug);
+});

@@ -178,6 +178,45 @@ describe('Bild-Pipeline', () => {
   });
 });
 
+describe('Noch nicht freigegebene Beiträge (hidden)', () => {
+  it('processAll erzeugt für hidden: true keine Medien, mit showHidden schon', async () => {
+    const content = tmp('content-');
+    for (const [slug, extra] of [
+      ['20261124-offen', ''],
+      ['20261125-zu', 'hidden: true\n'],
+    ] as const) {
+      const post = path.join(content, 'posts', slug);
+      fs.mkdirSync(path.join(post, 'photos'), { recursive: true });
+      fs.writeFileSync(path.join(post, 'photos', 'a.jpg'), await gpsJpeg(800, 600));
+      fs.writeFileSync(
+        path.join(post, 'index.md'),
+        `---\ntitle: T\n${extra}photos:\n  - file: a.jpg\n    alt: A\n---\n`,
+      );
+    }
+    const run = async (showHidden: boolean) => {
+      const out = tmp('out-');
+      const cache = tmp('cache-');
+      const manifest = await processAll({
+        contentDir: content,
+        outDir: out,
+        cacheDir: cache,
+        manifestFile: path.join(cache, 'm.json'),
+        log: () => {},
+        showHidden,
+      });
+      return { manifest, out };
+    };
+    const hiddenOff = await run(false);
+    expect(Object.keys(hiddenOff.manifest.photos)).toEqual(['20261124-offen/a.jpg']);
+    expect(fs.existsSync(path.join(hiddenOff.out, '20261125-zu'))).toBe(false);
+    const hiddenOn = await run(true);
+    expect(Object.keys(hiddenOn.manifest.photos).sort()).toEqual([
+      '20261124-offen/a.jpg',
+      '20261125-zu/a.jpg',
+    ]);
+  });
+});
+
 describe('Titelbild (cover)', () => {
   it('OG-Bild nur für das cover, sonst für das erste Foto', async () => {
     const content = tmp('content-');

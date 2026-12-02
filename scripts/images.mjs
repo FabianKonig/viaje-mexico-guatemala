@@ -213,6 +213,8 @@ export async function processAll({
   cacheDir = '.cache/media',
   manifestFile = '.cache/media-manifest.json',
   log = console.log,
+  // `SHOW_HIDDEN=1`: auch Medien noch nicht freigegebener Beiträge (nur lokale Vorschau)
+  showHidden = ['1', 'true'].includes(process.env.SHOW_HIDDEN ?? ''),
 } = {}) {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
@@ -231,6 +233,8 @@ export async function processAll({
   let processed = 0;
   for (const slug of slugs) {
     const fm = readFrontmatter(path.join(postsDir, slug, 'index.md'));
+    // Noch nicht freigegebene Beiträge (`hidden: true`) bekommen keine Medien in der Ausgabe.
+    if (fm.hidden === true && !showHidden) continue;
     const photos = Array.isArray(fm.photos) ? fm.photos : [];
     // Titelbild: `coverGenerated` (gezeichnet), sonst `cover` im Frontmatter, sonst das erste Foto
     // (nur dafür entsteht das OG-Bild)
