@@ -19,6 +19,12 @@ export function latestRealPost() {
   return { slug, url: `./entradas/${slug}/`, title: fm.title as string };
 }
 
+/** Anzahl der echten Beiträge in content/posts (ein Ordner je Beitrag). */
+export function realPostCount() {
+  const dir = path.join('content', 'posts');
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).length;
+}
+
 export interface PageProblems {
   consoleErrors: string[];
   failedRequests: string[];
