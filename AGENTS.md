@@ -122,6 +122,7 @@ Mañana voy a visitar el centro.
 title: '¡Hola, México!'            # Titel, wie der Autor ihn schreibt (nicht korrigieren)
 titleDe: 'Hallo, Mexiko!'          # optional: Übersetzung des Titels
 place: ciudad-de-mexico            # id aus content/places.yaml (optional, siehe Kartenregeln)
+hidden: true                       # optional: noch nicht freigegeben (siehe „Beiträge schrittweise freigeben“)
 cover: 01.jpg                      # optional: Titelbild (Datei aus photos/), sonst das erste Foto
 # coverGenerated: cover.jpg        # statt cover: selbst gezeichnetes Titelbild (Datei im Beitragsordner)
 photos:                            # optional, höchstens 60, chronologisch (älteste zuerst)
@@ -242,6 +243,22 @@ nachbessern.
     Google Doc `Lernhilfe-<slug>` im Drive-Unterordner des Beitrags anlegen und das Sammel-Doc
     `Lernhilfe-Übersicht` aktualisieren (Regeln: Abschnitt „Spanisch-Lernhilfe“). In der
     Abschlussmeldung den Link nennen.
+
+## Beiträge schrittweise freigeben (`hidden`)
+
+Der Autor kann die neuesten Beiträge verstecken und nach und nach freigeben, damit Freunde zuerst
+nur die ersten Beiträge sehen. Dafür steht im Frontmatter von `index.md` die Zeile `hidden: true`
+(nur `true` ist erlaubt). Ein versteckter Beitrag wird geprüft, aber **nicht gebaut**: keine Seite
+(404), keine Medien, kein Eintrag auf der Startseite, in „Vorheriger/Nächster“ oder im Service Worker.
+Die **Karte** zeigt weiter alle Orte (Wunsch des Autors).
+
+- **Steuerung von Hand:** Der Autor sagt, welche Beiträge versteckt sein sollen oder jetzt erscheinen
+  („Beitrag `<slug>` freigeben“). Ich entferne die Zeile `hidden: true` (bzw. setze sie) in einem kleinen
+  Pull-Request; es gibt keinen Zeitplan. Neue Beiträge bekommen `hidden: true` nur, wenn der Autor es sagt.
+- **Vorschau:** `SHOW_HIDDEN=1 npm run build` baut auch versteckte Beiträge (nur zum Prüfen per Screenshot,
+  nie für die Veröffentlichung).
+- **Hinweis:** Das Repository ist öffentlich. Versteckte Beiträge sind dort lesbar, nur nicht auf der
+  Seite. Dem Autor einmal sagen, wenn er etwas wirklich Privates verstecken will.
 
 ## Titelbild (Anweisung im Google Doc)
 

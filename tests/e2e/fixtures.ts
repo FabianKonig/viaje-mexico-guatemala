@@ -12,17 +12,29 @@ const LOCAL_HOSTS = new Set(['127.0.0.1:4321', '127.0.0.1:4322']);
  * echten Beitrag festlegen, denn Beiträge kommen und gehen). Testbeiträge liegen in tests/fixtures.
  */
 export function latestRealPost() {
-  const dir = path.join('content', 'posts');
-  const slug = fs.readdirSync(dir).sort().at(-1)!;
-  const index = fs.readFileSync(path.join(dir, slug, 'index.md'), 'utf8');
-  const fm = YAML.parse(index.split(/^---$/m)[1]);
+  const slug = visibleRealSlugs().sort().at(-1)!;
+  const fm = realFrontmatter(slug);
   return { slug, url: `./entradas/${slug}/`, title: fm.title as string };
 }
 
-/** Anzahl der echten Beiträge in content/posts (ein Ordner je Beitrag). */
+/** Anzahl der veröffentlichten echten Beiträge (ein Ordner je Beitrag, ohne `hidden: true`). */
 export function realPostCount() {
+  return visibleRealSlugs().length;
+}
+
+function realFrontmatter(slug: string) {
+  const index = fs.readFileSync(path.join('content', 'posts', slug, 'index.md'), 'utf8');
+  return YAML.parse(index.split(/^---$/m)[1]) as Record<string, unknown>;
+}
+
+/** Ordnernamen der echten Beiträge, die auf der Seite stehen (ohne noch nicht freigegebene). */
+function visibleRealSlugs() {
   const dir = path.join('content', 'posts');
-  return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).length;
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .filter((slug) => realFrontmatter(slug).hidden !== true);
 }
 
 export interface PageProblems {

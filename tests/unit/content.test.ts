@@ -11,6 +11,7 @@ import {
   type Place,
 } from '../../src/lib/content';
 import { sha256 } from '../../src/lib/translation';
+import { showHidden, visiblePosts } from '../../src/lib/data';
 import { formatDateDe, isYmd, todayInTimeZone } from '../../src/lib/dates';
 
 const places: Place[] = [
@@ -57,6 +58,52 @@ describe('Inhalte: echte Inhalte', () => {
     expect(dates).toEqual([...dates].sort().reverse());
     expect(posts.find((p) => p.slug.endsWith('sin-lugar'))?.place).toBeUndefined();
     expect(posts.find((p) => p.slug.endsWith('solo-aleman'))?.translation.hasSpanish).toBe(false);
+  });
+});
+
+describe('Inhalte: noch nicht freigegebene Beiträge (hidden)', () => {
+  it('hidden: true wird übernommen, jeder andere Wert ist ein Fehler', () => {
+    const ok = validatePost(
+      '20261124-hola',
+      tmpPost(),
+      { ...base(), hidden: true },
+      original,
+      places,
+    );
+    expect(ok.errors).toEqual([]);
+    expect(ok.post?.hidden).toBe(true);
+    const plain = validatePost('20261124-hola', tmpPost(), base(), original, places);
+    expect(plain.post && 'hidden' in plain.post).toBe(false);
+    for (const bad of [false, 'true', 1]) {
+      const r = validatePost(
+        '20261124-hola',
+        tmpPost(),
+        { ...base(), hidden: bad },
+        original,
+        places,
+      );
+      expect(r.errors.join()).toMatch(/hidden darf nur true sein/);
+    }
+  });
+
+  it('visiblePosts lässt versteckte weg (außer in der lokalen Vorschau)', () => {
+    const posts = loadPosts('tests/fixtures/content');
+    const hidden = posts.filter((p) => p.hidden);
+    expect(hidden.map((p) => p.slug)).toEqual(['20261204-noch-versteckt']);
+    expect(visiblePosts(posts, false).some((p) => p.hidden)).toBe(false);
+    expect(visiblePosts(posts, false)).toHaveLength(posts.length - 1);
+    expect(visiblePosts(posts, true)).toEqual(posts);
+    expect(showHidden({ SHOW_HIDDEN: '1' } as NodeJS.ProcessEnv)).toBe(true);
+    expect(showHidden({} as NodeJS.ProcessEnv)).toBe(false);
+  });
+
+  it('versteckte Beiträge werden trotzdem geprüft (Fehler brechen den Build)', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hid-'));
+    const post = path.join(dir, 'posts', '20261124-kaputt');
+    fs.mkdirSync(post, { recursive: true });
+    fs.writeFileSync(path.join(post, 'index.md'), '---\nhidden: true\n---\n');
+    fs.writeFileSync(path.join(post, 'original.md'), 'Hola.');
+    expect(() => loadPosts(dir, places)).toThrow(ContentError);
   });
 });
 
