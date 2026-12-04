@@ -4,6 +4,8 @@
  * Fokus kehrt beim Schließen zur auslösenden Kachel zurück. Große Bilder werden erst bei Bedarf geladen.
  * Die Reihenfolge ist die der Seite: erst alle Fotos, dann alle Videos (eigene Clips), danach wieder das
  * erste Foto. Ein Video zeigt zunächst nur sein Standbild und lädt erst nach dem Abspielen (Play).
+ * Ein Bewegtfoto spielt bei jedem Anzeigen seine Bewegung einmal ab und blendet dann weich zum
+ * Standbild über; ein Tipp aufs Foto spielt sie erneut (nicht bei „Bewegung reduzieren“).
  * Auf Touchgeräten startet beim Öffnen automatisch der Vollbildmodus des Browsers (Adresszeile weg,
  * mehr Platz fürs Foto); ein Knopf beendet ihn wieder, und diese Wahl gilt für den Rest der Sitzung.
  */
@@ -32,6 +34,8 @@ export function initLightbox(doc: Document = document) {
   const next = dialog.querySelector<HTMLButtonElement>('[data-next]')!;
   const close = dialog.querySelector<HTMLButtonElement>('[data-close]')!;
   const stage = dialog.querySelector<HTMLElement>('[data-stage]')!;
+  const motion = dialog.querySelector<HTMLVideoElement>('[data-lightbox-motion]')!;
+  const frame = dialog.querySelector<HTMLElement>('.lightbox__frame')!;
   let index = 0;
   let opener: HTMLElement | null = null;
 
@@ -116,6 +120,53 @@ export function initLightbox(doc: Document = document) {
   }
 
   /**
+   * Bewegtfoto: Die stumme Bewegung liegt über dem Foto, läuft einmal (ohne Schleife) und blendet am Ende
+   * weich aus (CSS-Übergang auf data-playing), dann steht das Standbild. Sie wird erst geladen, wenn das
+   * Foto angezeigt wird. Verweigert der Browser das Abspielen (Stromsparmodus) oder gilt „Bewegung
+   * reduzieren“, bleibt es beim Standbild.
+   */
+  let motionRun = 0;
+  const reduceMotion = () =>
+    doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches === true;
+  const motionSrc = () => {
+    const link = links[index];
+    return !isClip(link) && !reduceMotion() ? (link.dataset.motionSrc ?? '') : '';
+  };
+  /** Bewegung sofort weg (beim Blättern ohne Überblenden) und den laufenden Abruf abbrechen. */
+  function resetMotion() {
+    motionRun++;
+    motion.pause();
+    delete motion.dataset.playing;
+    motion.hidden = true;
+    if (motion.hasAttribute('src')) {
+      motion.removeAttribute('src');
+      motion.load();
+    }
+    delete frame.dataset.hasMotion;
+  }
+  function playMotion() {
+    const src = motionSrc();
+    if (!src) return;
+    const run = ++motionRun;
+    frame.dataset.hasMotion = '';
+    motion.hidden = false;
+    if (motion.getAttribute('src') !== src) motion.src = src;
+    motion.muted = true;
+    motion.currentTime = 0;
+    motion.play().then(
+      () => {
+        if (run === motionRun) motion.dataset.playing = '';
+      },
+      () => {
+        if (run === motionRun) delete motion.dataset.playing;
+      },
+    );
+  }
+  // Am Ende (oder bei einem Fehler) weich zum Standbild überblenden
+  motion.addEventListener('ended', () => delete motion.dataset.playing);
+  motion.addEventListener('error', () => delete motion.dataset.playing);
+
+  /**
    * Kameraangaben in Stücke teilen (Kamera, Blende, Verschlusszeit, ISO, Brennweite), damit ein
    * Zeilenumbruch nur zwischen den Angaben fällt, nie mitten in einer (siehe Gallery.astro).
    * Der Mittelpunkt bleibt am Ende des vorherigen Stücks; der Text ändert sich dadurch nicht.
@@ -138,6 +189,7 @@ export function initLightbox(doc: Document = document) {
     const link = links[index];
     const clip = isClip(link);
     resetVideo();
+    resetMotion();
     img.hidden = clip;
     video.hidden = !clip;
     if (clip) {
@@ -156,6 +208,7 @@ export function initLightbox(doc: Document = document) {
       img.width = Number(link.dataset.width) || 0;
       img.height = Number(link.dataset.height) || 0;
       img.alt = thumb?.alt ?? '';
+      playMotion();
     }
     const text = link.dataset.caption ?? '';
     caption.textContent = text;
@@ -178,7 +231,6 @@ export function initLightbox(doc: Document = document) {
   /** Platz für Kamera-Kasten (samt Abstand) und Bildunterschrift, damit das Foto in die Höhe passt (siehe Gallery.astro). */
   const photo = dialog.querySelector<HTMLElement>('.lightbox__photo')!;
   const infoRow = dialog.querySelector<HTMLElement>('[data-info-row]')!;
-  const frame = dialog.querySelector<HTMLElement>('.lightbox__frame')!;
   function fit() {
     if (!dialog!.open) return;
     // Von der vollen Foto-Größe aus messen: Ein altes --reserve könnte das Foto (und damit den Kasten) schmal halten
@@ -241,6 +293,7 @@ export function initLightbox(doc: Document = document) {
     fsExit();
     img.src = EMPTY_IMAGE;
     resetVideo();
+    resetMotion();
     opener?.focus();
   });
   dialog.addEventListener('keydown', (e) => {
@@ -262,6 +315,8 @@ export function initLightbox(doc: Document = document) {
       return;
     }
     if (e.target === dialog || e.target === stage) dialog.close();
+    // Tipp aufs Bewegtfoto: Bewegung noch einmal abspielen (nicht, solange sie noch läuft)
+    else if (e.target === img && !('playing' in motion.dataset)) playMotion();
   });
 
   // Wischen (Touch und Stift)

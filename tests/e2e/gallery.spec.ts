@@ -408,7 +408,7 @@ test.describe('Videos (Clips)', () => {
     await expect(tile.locator('img')).toHaveAttribute('src', /-poster\.jpg$/);
     await expect(tile.locator('.clip__time')).toHaveText('0:02');
     const dialog = page.locator('dialog[data-lightbox]');
-    const video = dialog.locator('video');
+    const video = dialog.locator('video[data-video]');
     await expect(dialog).toBeHidden();
     await expect(video).toHaveAttribute('preload', 'none');
     await expect(video).not.toHaveAttribute('src', /.*/);
@@ -451,7 +451,7 @@ test.describe('Videos (Clips)', () => {
     await page.waitForLoadState('networkidle');
     const dialog = page.locator('dialog[data-lightbox]');
     const count = dialog.locator('[data-count]');
-    const video = dialog.locator('video');
+    const video = dialog.locator('video[data-video]');
     await page.locator('.gallery__link').first().click(); // das 20. Foto ist noch verborgen (Mehr anzeigen)
     for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowLeft'); // 1 → 30 → … → 20
     await expect(count).toHaveText('20 / 30');
@@ -640,6 +640,77 @@ test.describe('Bewegtfoto in der Galerie', () => {
     await expect.poll(() => loaded.length).toBeGreaterThan(0);
   });
 
+  test('Großansicht: Bewegung läuft bei jedem Anzeigen einmal, dann Standbild; Tipp aufs Foto spielt erneut', async ({
+    page,
+  }) => {
+    // Abspielen nachbilden (Chromium kann H.264 nicht dekodieren): play() der Lightbox-Bewegung zählt nur
+    // mit, das Ende („ended“) löst der Test selbst aus. So prüft der Test die Abfolge in jedem Browser.
+    await page.addInitScript(() => {
+      const w = window as unknown as { motionPlays: number };
+      w.motionPlays = 0;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        if (!this.hasAttribute('data-lightbox-motion')) return play.call(this);
+        w.motionPlays++;
+        return Promise.resolve();
+      };
+    });
+    const plays = () =>
+      page.evaluate(() => (window as unknown as { motionPlays: number }).motionPlays);
+    const end = () =>
+      page.locator('[data-lightbox-motion]').evaluate((v) => v.dispatchEvent(new Event('ended')));
+    await page.goto(URL);
+    const motion = page.locator('[data-lightbox-motion]');
+    await expect(motion).toBeHidden();
+    for (const [attr, value] of [
+      ['muted', ''],
+      ['playsinline', ''],
+      ['preload', 'none'],
+      ['aria-hidden', 'true'],
+    ] as const)
+      await expect(motion, attr).toHaveAttribute(attr, value);
+    await expect(motion).not.toHaveAttribute('loop', /.*/);
+
+    await page.locator('a[data-lightbox-item]:has(video[data-motion])').click();
+    await expect(page.locator('[data-count]')).toHaveText('3 / 4');
+    await expect(motion).toHaveAttribute('src', /-motion\.mp4$/);
+    await expect(motion).toHaveAttribute('data-playing', '');
+    expect(await plays()).toBe(1);
+    // Nach einem Durchlauf: Bewegung blendet aus, das Standbild steht (keine Schleife)
+    await end();
+    await expect(motion).not.toHaveAttribute('data-playing', /.*/);
+    await expect(page.locator('[data-img]')).toBeVisible();
+    expect(await plays()).toBe(1);
+
+    // Tipp aufs Foto: noch einmal (schließt die Großansicht nicht)
+    await page.locator('[data-img]').click();
+    await expect(motion).toHaveAttribute('data-playing', '');
+    expect(await plays()).toBe(2);
+    await expect(page.locator('[data-lightbox]')).toHaveJSProperty('open', true);
+
+    // Weiterblättern (Video) hält die Bewegung sofort an, zurück spielt sie erneut einmal
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-count]')).toHaveText('4 / 4');
+    await expect(motion).toBeHidden();
+    await expect(motion).not.toHaveAttribute('data-playing', /.*/);
+    await expect(motion).not.toHaveAttribute('src', /.*/);
+    await page.keyboard.press('ArrowLeft');
+    await expect(motion).toHaveAttribute('data-playing', '');
+    expect(await plays()).toBe(3);
+
+    // Ein Foto ohne Bewegung: nichts läuft, ein Tipp spielt nichts
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('[data-count]')).toHaveText('2 / 4');
+    await expect(motion).toBeHidden();
+    await page.locator('[data-img]').click();
+    expect(await plays()).toBe(3);
+
+    // Schließen hält an und gibt die Datei frei
+    await page.keyboard.press('Escape');
+    await expect(motion).toBeHidden();
+    await expect(motion).not.toHaveAttribute('src', /.*/);
+  });
+
   test.describe('„Bewegung reduzieren“', () => {
     test.use({ reducedMotion: 'reduce' });
     test('lädt und zeigt keine Schleife, nur das Standbild', async ({ page }) => {
@@ -652,6 +723,20 @@ test.describe('Bewegtfoto in der Galerie', () => {
       await page.waitForTimeout(500);
       expect(loaded).toEqual([]);
       await expect(page.locator('video[data-motion]')).not.toHaveAttribute('data-playing', /.*/);
+    });
+    test('Großansicht zeigt nur das Standbild und lädt keine Bewegung', async ({ page }) => {
+      const loaded: string[] = [];
+      page.on('response', (r) => {
+        if (isMotion(r.url()) && r.status() >= 200) loaded.push(r.url());
+      });
+      await page.goto(URL);
+      await page.locator('a[data-lightbox-item]:has(video[data-motion])').click();
+      await expect(page.locator('[data-img]')).toBeVisible();
+      await page.locator('[data-img]').click();
+      await page.waitForTimeout(500);
+      expect(loaded).toEqual([]);
+      await expect(page.locator('[data-lightbox-motion]')).toBeHidden();
+      await expect(page.locator('[data-lightbox-motion]')).not.toHaveAttribute('src', /.*/);
     });
   });
 

@@ -34,6 +34,7 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
               data-height={p.media.height}
               data-caption={p.caption ?? ''}
               data-info={p.media.info ?? ''}
+              data-motion-src={p.media.motion ? href(p.media.motion) : undefined}
               aria-label={`Foto ${i + 1} von ${items.length} groß anzeigen: ${p.alt}`}
             >
               <img
@@ -105,6 +106,16 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
     <div class="lightbox__photo">
       <div class="lightbox__frame">
         <img class="lightbox__img" src={EMPTY_IMAGE} alt="" data-img />
+        <video
+          class="lightbox__motion"
+          muted
+          playsinline
+          preload="none"
+          aria-hidden="true"
+          tabindex="-1"
+          hidden
+          data-lightbox-motion
+        ></video>
         <video class="lightbox__video" playsinline preload="none" hidden data-video></video>
         <button class="lightbox__play" type="button" hidden data-play>
           <span class="visually-hidden">Video abspielen</span>
@@ -282,6 +293,25 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
     outline: 3px solid var(--marigold);
     outline-offset: 3px;
   }
+  /* Bewegtfoto in der Großansicht: liegt über dem Foto, läuft einmal und blendet dann weich zum Standbild
+     über (lightbox.ts setzt data-playing). Ein Tipp aufs Foto spielt es erneut. */
+  .lightbox__motion {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .lightbox__motion[data-playing] {
+    opacity: 1;
+  }
+  .lightbox__frame[data-has-motion] .lightbox__img {
+    cursor: pointer;
+  }
+  .lightbox__motion[hidden],
   .lightbox__img[hidden],
   .lightbox__video[hidden],
   .lightbox__play[hidden] {

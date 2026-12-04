@@ -81,7 +81,8 @@ AGENTS.md) verkleinert sie vorher: Fotos auf 1600 px, Videos auf 720p mit Ton, j
 unnötige Metadaten (bei Fotos bleiben nur die Kameraangaben, nie der Standort). Die Originale bleiben bei dir (z. B. in Google Drive). So bleibt das Repository klein
 (GitHub Pages erlaubt höchstens 1 GB; der Build warnt ab 700 MiB). Eigene Videos werden von der Seite
 selbst ausgeliefert und erst nach dem Antippen von „Play“ geladen. Android-Bewegtfotos laufen als
-stumme Schleife über dem Foto (nicht bei „Bewegung reduzieren“).
+stumme Schleife über dem Foto (nicht bei „Bewegung reduzieren“); in der Großansicht läuft die
+Bewegung bei jedem Anzeigen einmal und geht dann ins Standbild über (Tipp aufs Foto spielt sie erneut).
 
 ## Grenzen des Schutzes
 
