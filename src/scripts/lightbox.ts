@@ -9,7 +9,7 @@
  * Auf Touchgeräten startet beim Öffnen automatisch der Vollbildmodus des Browsers (Adresszeile weg,
  * mehr Platz fürs Foto); ein Knopf beendet ihn wieder, und diese Wahl gilt für den Rest der Sitzung.
  * Das Foto lässt sich bis 4-fach zoomen (Pinch, Doppeltipp/Doppelklick, Mausrad, Tasten + − 0) und dann
- * mit dem Finger oder der Maus verschieben; solange gezoomt ist, sind Vor/Zurück und das Wischen pausiert.
+ * mit dem Finger oder der Maus verschieben; solange gezoomt ist, ist das Wischen pausiert (Vor/Zurück bleiben bedienbar).
  */
 import {
   DOUBLE_TAP_ZOOM,
@@ -385,11 +385,10 @@ export function initLightbox(doc: Document = document) {
   });
 
   // Zoom des Fotos. Der Zoom wirkt über CSS-Variablen am Rahmen (--zs, --zx, --zy, siehe Gallery.astro);
-  // solange gezoomt ist, trägt der Dialog data-zoomed (blendet Vor/Zurück aus).
+  // solange gezoomt ist, trägt der Dialog data-zoomed.
   let view: View = { ...IDENTITY };
   const zoomed = () => view.scale > 1;
   function applyView(target: View) {
-    const wasZoomed = zoomed();
     view = clampView(target, img.offsetWidth, img.offsetHeight);
     frame.style.setProperty('--zs', String(view.scale));
     frame.style.setProperty('--zx', `${view.x}px`);
@@ -397,9 +396,6 @@ export function initLightbox(doc: Document = document) {
     if (zoomed()) {
       dialog!.dataset.zoomed = '';
       cancelReplay(); // ein Doppeltipp ist kein einfacher Tipp
-      // Vor/Zurück verschwinden jetzt: Läge der Fokus darauf, fiele er auf <body> und der Dialog bekäme
-      // keine Tasten mehr (+ − 0, Pfeile)
-      if (!wasZoomed && (doc.activeElement === prev || doc.activeElement === next)) close.focus();
     } else delete dialog!.dataset.zoomed;
   }
   function resetZoom() {

@@ -328,10 +328,6 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
   .lightbox[data-zoomed] .lightbox__img:active {
     cursor: grabbing;
   }
-  /* Beim Hineinzoomen verdecken Vor/Zurück sonst Teile des Fotos (und Blättern ist ohnehin pausiert) */
-  .lightbox[data-zoomed] .lightbox__nav {
-    visibility: hidden;
-  }
   .lightbox__motion[hidden],
   .lightbox__img[hidden],
   .lightbox__video[hidden],
