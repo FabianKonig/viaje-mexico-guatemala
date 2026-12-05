@@ -364,7 +364,7 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
 - **Lightbox:** `<dialog>` mit `showModal()` (Seite dahinter inaktiv), füllt den Bildschirm
   (`position: fixed; inset: 0`, kein `100vh`), Safe-Area-Abstände für iPhone. Zähler „3 / 12“,
   Knöpfe Schließen/Vor/Zurück (mind. 48px; Vor/Zurück unter 700 px Breite kleiner, damit sie weniger vom
-  Foto verdecken), Tastatur Esc/←/→, Wischen (Pointer-Events), Klick auf den Hintergrund schließt. Große
+  Foto verdecken), Tastatur Esc/←/→, Wischen (Pointer-Events), Zoom (siehe unten), Klick auf den Hintergrund schließt. Große
   Version wird erst beim Öffnen geladen, Nachbarbilder vorgeladen. Fokus startet auf „Schließen“ und kehrt
   zum Foto zurück. **Videos in der Großansicht:** Die Lightbox blättert über **alle** Medien in Seitenreihenfolge:
   erst alle Fotos, dann alle Videos (Kacheln `data-clip-item`, siehe 6.7), nach dem letzten Video wieder das
@@ -403,6 +403,18 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   also auch am Computer (dort nur auf Knopfdruck). Beendet der Leser das Vollbild (Knopf, Wischgeste, Zurück),
   merkt sich `sessionStorage` (`lightbox-fullscreen` = `off`) das für den Rest der Sitzung; der Knopf schaltet
   es wieder ein. Das Schließen der Großansicht beendet das Vollbild. Das Layout folgt über `resize`.
+  **Zoom** (Wunsch des Autors: bis 4-fach genügt, **keine** Plus-/Minus-Knöpfe; Rechenlogik in `src/lib/zoom.ts`,
+  Gesten in `lightbox.ts`): Das Foto lässt sich vergrößern (`MAX_ZOOM` = 4, das große Bild hat höchstens 1600 px).
+  Handy: **Pinch** (zwei Finger), **Doppeltipp** (auf 2,5-fach, noch einmal heraus), mit einem Finger **verschieben**.
+  Computer: **Mausrad** über dem Foto (um den Mauszeiger; auch Trackpad-Pinch mit Strg), **Doppelklick**, mit
+  der Maus **ziehen**, Tasten `+`, `-`, `0` (zurück auf 1-fach; ohne Strg/Cmd, damit der Browserzoom bleibt) und gezoomt
+  die Pfeiltasten zum Verschieben (ungezoomt blättern sie wie bisher). Der Ausschnitt verlässt nie das Foto. Das Foto
+  (und das Bewegtfoto darüber) wird per `transform` (CSS-Variablen `--zs`, `--zx`, `--zy` am Rahmen) vergrößert; der
+  Rahmen schneidet ab. `touch-action: none` liegt nur am Foto (die Finger gehören dort dem Skript statt dem Zoom der ganzen
+  Seite; `gesturestart` ist für Safari abgefangen), Hintergrund und Bildunterschrift behalten Scrollen und
+  Browserzoom. **Solange gezoomt ist** (`data-zoomed` am Dialog): Vor/Zurück sind ausgeblendet, Wischen blättert nicht,
+  Schließen, Vollbild und Zähler bleiben. Blättern, Schließen und Öffnen setzen den Zoom zurück; nach einem Ziehen
+  oder Pinch löst das Loslassen keinen Klick aus (kein erneutes Abspielen der Bewegung). Videos lassen sich nicht zoomen.
 - **Bewegtfotos** (`motion`, `src/scripts/motion.ts`): Über dem Standbild liegt ein `<video muted loop
   playsinline preload="none" aria-hidden tabindex="-1">`, zunächst durchsichtig (`opacity: 0`, nicht
   `hidden`, weil ein verstecktes Element nie „im Bild“ ist). Ein `IntersectionObserver` startet es,

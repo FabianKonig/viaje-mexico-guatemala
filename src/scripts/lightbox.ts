@@ -8,7 +8,22 @@
  * Standbild über; ein Tipp aufs Foto spielt sie erneut (nicht bei „Bewegung reduzieren“).
  * Auf Touchgeräten startet beim Öffnen automatisch der Vollbildmodus des Browsers (Adresszeile weg,
  * mehr Platz fürs Foto); ein Knopf beendet ihn wieder, und diese Wahl gilt für den Rest der Sitzung.
+ * Das Foto lässt sich bis 4-fach zoomen (Pinch, Doppeltipp/Doppelklick, Mausrad, Tasten + − 0) und dann
+ * mit dem Finger oder der Maus verschieben; solange gezoomt ist, sind Vor/Zurück und das Wischen pausiert.
  */
+import {
+  DOUBLE_TAP_ZOOM,
+  IDENTITY,
+  KEY_ZOOM_STEP,
+  panBy,
+  pinchView,
+  wheelFactor,
+  zoomAt,
+  clampView,
+  type Point,
+  type View,
+} from '../lib/zoom';
+
 /** Transparentes 1×1-GIF als Platzhalter, solange die Lightbox geschlossen ist. */
 export const EMPTY_IMAGE =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -190,6 +205,7 @@ export function initLightbox(doc: Document = document) {
     const clip = isClip(link);
     resetVideo();
     resetMotion();
+    resetZoom();
     img.hidden = clip;
     video.hidden = !clip;
     if (clip) {
@@ -261,7 +277,10 @@ export function initLightbox(doc: Document = document) {
     caption.style.setProperty('--fade-bottom', bottom ? '28px' : '0px');
   }
   caption.addEventListener('scroll', fadeCaption, { passive: true });
-  window.addEventListener('resize', fit);
+  window.addEventListener('resize', () => {
+    fit();
+    applyView(view); // Bei neuer Größe (Drehen) die Verschiebung wieder in den erlaubten Bereich bringen
+  });
   // Solange das Foto lädt, hat es keine Breite; erst danach stimmt die Höhe des Kamera-Kastens
   img.addEventListener('load', fit);
 
@@ -294,24 +313,58 @@ export function initLightbox(doc: Document = document) {
     img.src = EMPTY_IMAGE;
     resetVideo();
     resetMotion();
+    resetZoom();
     opener?.focus();
   });
   dialog.addEventListener('keydown', (e) => {
     // Im Video spulen die Pfeiltasten (Player des Browsers); geblättert wird per Knopf oder außerhalb
     if (e.target === video) return;
-    if (e.key === 'ArrowLeft') {
+    // + − 0 zoomen das Foto (ohne Strg/Cmd: Strg und + bleibt der Zoom des Browsers)
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !img.hidden) {
+      const center = { x: img.offsetWidth / 2, y: img.offsetHeight / 2 };
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        zoomBy(KEY_ZOOM_STEP, center);
+        return;
+      }
+      if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        zoomBy(1 / KEY_ZOOM_STEP, center);
+        return;
+      }
+      if (e.key === '0') {
+        e.preventDefault();
+        resetZoom();
+        return;
+      }
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
-      show(index - 1);
-    } else if (e.key === 'ArrowRight') {
+      if (zoomed()) {
+        // gezoomt: die Pfeiltasten verschieben das Foto, statt zu blättern
+        const step = Math.max(40, img.offsetWidth / 5);
+        applyView(
+          panBy(view, e.key === 'ArrowLeft' ? step : -step, 0, img.offsetWidth, img.offsetHeight),
+        );
+      } else show(e.key === 'ArrowLeft' ? index - 1 : index + 1);
+    } else if (zoomed() && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
-      show(index + 1);
+      const step = Math.max(40, img.offsetHeight / 5);
+      applyView(
+        panBy(view, 0, e.key === 'ArrowUp' ? step : -step, img.offsetWidth, img.offsetHeight),
+      );
     }
   });
   // Klick auf den dunklen Hintergrund (nicht auf Bild oder Knöpfe) schließt
-  let justSwiped = false;
+  let skipClick = false;
+  /** Der nächste Klick gehört zu einer Wisch-, Zoom- oder Verschiebegeste und tut nichts weiter. */
+  function blockNextClick() {
+    skipClick = true;
+    setTimeout(() => (skipClick = false), 400);
+  }
   dialog.addEventListener('click', (e) => {
-    if (justSwiped) {
-      justSwiped = false;
+    if (skipClick) {
+      skipClick = false;
       return;
     }
     if (e.target === dialog || e.target === stage) dialog.close();
@@ -319,29 +372,179 @@ export function initLightbox(doc: Document = document) {
     else if (e.target === img && !('playing' in motion.dataset)) playMotion();
   });
 
-  // Wischen (Touch und Stift)
+  // Zoom des Fotos. Der Zoom wirkt über CSS-Variablen am Rahmen (--zs, --zx, --zy, siehe Gallery.astro);
+  // solange gezoomt ist, trägt der Dialog data-zoomed (blendet Vor/Zurück aus).
+  let view: View = { ...IDENTITY };
+  const zoomed = () => view.scale > 1;
+  function applyView(next: View) {
+    view = clampView(next, img.offsetWidth, img.offsetHeight);
+    frame.style.setProperty('--zs', String(view.scale));
+    frame.style.setProperty('--zx', `${view.x}px`);
+    frame.style.setProperty('--zy', `${view.y}px`);
+    if (zoomed()) dialog!.dataset.zoomed = '';
+    else delete dialog!.dataset.zoomed;
+  }
+  function resetZoom() {
+    pointers.clear();
+    pinchStart = null;
+    pan = null;
+    tracking = false;
+    applyView(IDENTITY);
+  }
+  function zoomBy(factor: number, at: Point) {
+    applyView(zoomAt(view, view.scale * factor, at.x, at.y, img.offsetWidth, img.offsetHeight));
+  }
+  /** Bildschirmpunkt → Punkt im (ungezoomten) Foto. */
+  function toLocal(clientX: number, clientY: number): Point {
+    const r = frame.getBoundingClientRect();
+    return {
+      x: clientX - r.left - frame.clientLeft - img.offsetLeft,
+      y: clientY - r.top - frame.clientTop - img.offsetTop,
+    };
+  }
+  function toggleZoom(at: Point) {
+    if (zoomed()) applyView(IDENTITY);
+    else applyView(zoomAt(view, DOUBLE_TAP_ZOOM, at.x, at.y, img.offsetWidth, img.offsetHeight));
+  }
+
+  // Mausrad (und Trackpad-Pinch mit Strg) über dem Foto zoomt um den Mauszeiger
+  stage.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.target !== img) return;
+      e.preventDefault();
+      zoomBy(wheelFactor(e.deltaY, e.deltaMode, e.ctrlKey), toLocal(e.clientX, e.clientY));
+    },
+    { passive: false },
+  );
+  // Safari (iPhone, Mac): eigene Gesten-Ereignisse; ohne dies zoomte der Browser die ganze Seite
+  for (const type of ['gesturestart', 'gesturechange']) {
+    img.addEventListener(type, (e) => e.preventDefault());
+  }
+
+  // Zeiger (Finger, Stift, Maus): Wischen blättert, Pinch zoomt, bei Zoom verschiebt ein Finger/die Maus
+  interface Tracked {
+    x: number;
+    y: number;
+    downX: number;
+    downY: number;
+    downAt: number;
+    photo: boolean; // Berührung begann auf dem Foto
+    moved: boolean;
+  }
+  const pointers = new Map<number, Tracked>();
+  let pinchStart: { dist: number; mid: Point; view: View } | null = null;
+  let pan: Point | null = null;
+  let multi = false; // in dieser Berührung lagen zwei Finger auf (kein Tipp, kein Wischen)
+  let lastTap: { t: number; x: number; y: number } | null = null;
   let startX = 0;
   let startY = 0;
   let tracking = false;
+
+  const photoPointers = () => [...pointers.values()].filter((p) => p.photo);
+  /** Nach jeder Änderung der Finger: Pinch oder Verschieben neu ansetzen. */
+  function rebase() {
+    pinchStart = null;
+    pan = null;
+    const touching = photoPointers();
+    if (touching.length >= 2) {
+      const [a, b] = touching;
+      pinchStart = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y),
+        mid: toLocal((a.x + b.x) / 2, (a.y + b.y) / 2),
+        view,
+      };
+    } else if (touching.length === 1 && zoomed()) {
+      pan = { x: touching[0].x, y: touching[0].y };
+    }
+  }
+
   stage.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     // Auf der Bedienleiste des Players (unterer Rand des Videos) gehört das Wischen dem Fortschrittsbalken
     if (e.target === video && e.clientY > video.getBoundingClientRect().bottom - CONTROLS_HEIGHT)
       return;
-    tracking = true;
+    pointers.set(e.pointerId, {
+      x: e.clientX,
+      y: e.clientY,
+      downX: e.clientX,
+      downY: e.clientY,
+      downAt: e.timeStamp,
+      photo: e.target === img,
+      moved: false,
+    });
+    if (pointers.size > 1) multi = true;
+    // Wischen zum Blättern: nur mit einem Finger (nicht Maus) und nur ungezoomt
+    tracking = e.pointerType !== 'mouse' && pointers.size === 1 && !zoomed();
     startX = e.clientX;
     startY = e.clientY;
+    rebase();
+    if (e.pointerType === 'mouse' && pan) {
+      try {
+        img.setPointerCapture(e.pointerId); // Ziehen mit der Maus auch über den Rand hinaus
+      } catch {
+        /* Zeiger nicht mehr aktiv */
+      }
+    }
   });
-  stage.addEventListener('pointercancel', () => (tracking = false));
-  stage.addEventListener('pointerup', (e) => {
+  stage.addEventListener('pointermove', (e) => {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    const lastX = p.x;
+    const lastY = p.y;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (Math.hypot(p.x - p.downX, p.y - p.downY) > 10) p.moved = true;
+    if (pinchStart) {
+      const [a, b] = photoPointers();
+      const mid = toLocal((a.x + b.x) / 2, (a.y + b.y) / 2);
+      applyView(
+        pinchView(
+          pinchStart.view,
+          pinchStart.mid,
+          pinchStart.dist,
+          mid,
+          Math.hypot(a.x - b.x, a.y - b.y),
+          img.offsetWidth,
+          img.offsetHeight,
+        ),
+      );
+    } else if (pan && p.photo) {
+      applyView(panBy(view, p.x - lastX, p.y - lastY, img.offsetWidth, img.offsetHeight));
+      pan = { x: p.x, y: p.y };
+    }
+  });
+  const release = (e: PointerEvent, cancelled: boolean) => {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    pointers.delete(e.pointerId);
+    rebase();
+    // War es ein Ziehen oder Pinch, löst das Loslassen keinen Klick aus (z. B. „Bewegung erneut abspielen“)
+    if (multi || (p.moved && zoomed())) blockNextClick();
+    // Doppeltipp / Doppelklick aufs Foto: ein- und auszoomen
+    if (!cancelled && p.photo && !multi && !p.moved && e.timeStamp - p.downAt < 400) {
+      if (
+        lastTap &&
+        e.timeStamp - lastTap.t < 350 &&
+        Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40
+      ) {
+        lastTap = null;
+        toggleZoom(toLocal(e.clientX, e.clientY));
+        blockNextClick();
+      } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    }
+    if (pointers.size === 0) multi = false;
+    // Wischen zum Blättern
     if (!tracking) return;
     tracking = false;
+    if (cancelled || zoomed()) return;
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && links.length > 1) {
-      justSwiped = true;
-      setTimeout(() => (justSwiped = false), 400);
+      blockNextClick();
       show(dx < 0 ? index + 1 : index - 1);
     }
-  });
+  };
+  stage.addEventListener('pointerup', (e) => release(e, false));
+  stage.addEventListener('pointercancel', (e) => release(e, true));
 }

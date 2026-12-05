@@ -311,6 +311,27 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
   .lightbox__frame[data-has-motion] .lightbox__img {
     cursor: pointer;
   }
+  /* Zoom (lightbox.ts setzt --zs/--zx/--zy am Rahmen; der Rahmen schneidet das Vergrößerte ab). Das Foto
+     und die Bewegung darüber bekommen dieselbe Verschiebung. touch-action: none, damit die Finger dem
+     Skript gehören (eigener Pinch, Verschieben, Doppeltipp) und nicht dem Zoom der ganzen Seite. */
+  .lightbox__img,
+  .lightbox__motion {
+    transform: translate(var(--zx, 0px), var(--zy, 0px)) scale(var(--zs, 1));
+    transform-origin: 0 0;
+  }
+  .lightbox__img {
+    touch-action: none;
+  }
+  .lightbox[data-zoomed] .lightbox__img {
+    cursor: grab;
+  }
+  .lightbox[data-zoomed] .lightbox__img:active {
+    cursor: grabbing;
+  }
+  /* Beim Hineinzoomen verdecken Vor/Zurück sonst Teile des Fotos (und Blättern ist ohnehin pausiert) */
+  .lightbox[data-zoomed] .lightbox__nav {
+    visibility: hidden;
+  }
   .lightbox__motion[hidden],
   .lightbox__img[hidden],
   .lightbox__video[hidden],
