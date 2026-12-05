@@ -49,15 +49,15 @@ Diese Tabelle wird von einem Test mit `package.json` und `.nvmrc` abgeglichen:
 | node | 26 (LTS) |
 | npm | 12 |
 | astro | 7.4.13 |
-| vitest | 5.1.1 |
+| vitest | 5.1.2 |
 | @playwright/test | 1.65.1 |
-| @axe-core/playwright | 4.14.0 |
+| @axe-core/playwright | 4.14.1 |
 | prettier | 3.10.1 |
 | prettier-plugin-astro | 1.1.2 |
 | yaml | 2.9.1 |
 | sharp | 0.35.5 |
 | heic-convert | 2.1.0 |
-| html-validate | 11.21.1 |
+| html-validate | 11.25.0 |
 <!-- versions:end -->
 
 ## 3. Ordnerstruktur
