@@ -11,6 +11,7 @@
  * Das Foto lässt sich bis 4-fach zoomen (Pinch, Doppeltipp/Doppelklick, Mausrad, Tasten + − 0) und dann
  * mit dem Finger oder der Maus verschieben; solange gezoomt ist, ist das Wischen pausiert (Vor/Zurück bleiben bedienbar).
  */
+import { nearBox } from '../lib/hit';
 import {
   DOUBLE_TAP_ZOOM,
   IDENTITY,
@@ -363,19 +364,23 @@ export function initLightbox(doc: Document = document) {
       );
     }
   });
-  // Klick auf den dunklen Hintergrund (nicht auf Bild oder Knöpfe) schließt
+  // Klick auf den dunklen Hintergrund (nicht auf Bild, Knöpfe oder in deren Schutzzone) schließt
   let skipClick = false;
   /** Der nächste Klick gehört zu einer Wisch-, Zoom- oder Verschiebegeste und tut nichts weiter. */
   function blockNextClick() {
     skipClick = true;
     setTimeout(() => (skipClick = false), 400);
   }
+  const nearNav = (x: number, y: number) =>
+    [prev, next].some((b) => !b.hidden && nearBox(x, y, b.getBoundingClientRect()));
   dialog.addEventListener('click', (e) => {
     if (skipClick) {
       skipClick = false;
       return;
     }
-    if (e.target === dialog || e.target === stage) dialog.close();
+    // Rund um Vor/Zurück schließt ein Tipp nicht: ein knapp danebengesetzter Tipp soll nichts zumachen
+    if ((e.target === dialog || e.target === stage) && !nearNav(e.clientX, e.clientY))
+      dialog.close();
     // Tipp aufs Bewegtfoto: Bewegung noch einmal abspielen (nicht, solange sie noch läuft)
     // (gezoomt nicht, und erst nach dem Doppeltipp-Fenster: ein zweiter Tipp zoomt statt neu zu starten)
     else if (e.target === img && !zoomed() && !('playing' in motion.dataset)) {
