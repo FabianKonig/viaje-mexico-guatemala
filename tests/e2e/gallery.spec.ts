@@ -105,6 +105,228 @@ test('Lightbox: Wischen am Handy', async ({ page }) => {
   expect(Math.round(box.height)).toBe(844);
 });
 
+/** Zoom des Fotos in der Großansicht: Faktor und Verschiebung aus der echten CSS-Transformation lesen. */
+async function readZoom(page: import('@playwright/test').Page) {
+  return page.locator('dialog[data-lightbox] [data-img]').evaluate((el) => {
+    const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    return { s: m.a, x: m.e, y: m.f };
+  });
+}
+
+/** Pixelwerte aus Rundung (Zeigerposition, Doppelklick) dürfen um wenige px abweichen (WebKit rundet). */
+function near(actual: number, expected: number, tolerance = 2) {
+  expect(Math.abs(actual - expected), `${actual} ≈ ${expected}`).toBeLessThan(tolerance);
+}
+
+/** Öffnet das erste Foto und liefert Mitte und Maße des Fotos (Bildschirmkoordinaten). */
+async function openFirst(page: import('@playwright/test').Page) {
+  await page.goto(EXAMPLE);
+  const dialog = page.locator('dialog[data-lightbox]');
+  await page.locator('.gallery__link').first().click();
+  await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
+  const img = dialog.locator('[data-img]');
+  await expect(img).toHaveJSProperty('complete', true);
+  const box = (await img.boundingBox())!;
+  return { dialog, img, box, cx: box.x + box.width / 2, cy: box.y + box.height / 2 };
+}
+
+test('Lightbox-Zoom: Mausrad zoomt bis 4-fach, blendet Vor/Zurück aus, Zurückzoomen blendet sie ein', async ({
+  page,
+}) => {
+  const { dialog, img, cx, cy } = await openFirst(page);
+  await expect(dialog.locator('[data-next]')).toBeVisible();
+  await img.dispatchEvent('wheel', { deltaY: -100, clientX: cx, clientY: cy });
+  const first = await readZoom(page);
+  expect(first.s).toBeGreaterThan(1.1);
+  expect(first.s).toBeLessThan(2);
+  await expect(dialog).toHaveAttribute('data-zoomed', '');
+  await expect(dialog.locator('[data-next]')).toBeHidden();
+  await expect(dialog.locator('[data-prev]')).toBeHidden();
+  // Schließen, Vollbild und Zähler bleiben
+  await expect(dialog.locator('[data-close]')).toBeVisible();
+  await expect(dialog.locator('[data-count]')).toBeVisible();
+  for (let i = 0; i < 20; i++)
+    await img.dispatchEvent('wheel', { deltaY: -100, clientX: cx, clientY: cy });
+  expect((await readZoom(page)).s).toBeCloseTo(4, 5);
+  for (let i = 0; i < 40; i++)
+    await img.dispatchEvent('wheel', { deltaY: 100, clientX: cx, clientY: cy });
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+  await expect(dialog).not.toHaveAttribute('data-zoomed', /.*/);
+  await expect(dialog.locator('[data-next]')).toBeVisible();
+});
+
+test('Lightbox-Zoom: Doppelklick zoomt hinein und wieder heraus, Ziehen verschiebt, Schließen und Blättern setzen zurück', async ({
+  page,
+}) => {
+  const { dialog, img, box, cx, cy } = await openFirst(page);
+  await img.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
+  const zoomed = await readZoom(page);
+  expect(zoomed.s).toBeCloseTo(2.5, 5);
+  // Firefox startete beim Ziehen sonst die Bild-Ziehfunktion (dragstart, dann pointercancel)
+  await expect(img).toHaveAttribute('draggable', 'false');
+  // Mitte bleibt in der Mitte: das Foto ist rundum gleich weit herausgeschoben
+  near(zoomed.x, (box.width * (1 - 2.5)) / 2);
+  // Mit der Maus ziehen verschiebt das Foto (und löst keinen Klick/Wisch aus)
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 60, cy - 20, { steps: 4 });
+  await page.mouse.up();
+  const dragged = await readZoom(page);
+  expect(dragged.s).toBeCloseTo(2.5, 5);
+  near(dragged.x, zoomed.x - 60);
+  near(dragged.y, zoomed.y - 20);
+  await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
+  // Ziehen weit über den Rand bleibt im Foto (mehrmals, innerhalb des Fensters: Firefox liefert keine
+  // Mausbewegung außerhalb des Fensters)
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.15);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.85, { steps: 3 });
+    await page.mouse.up();
+  }
+  expect(await readZoom(page)).toMatchObject({ x: 0, y: 0 });
+  // Doppelklick zoomt wieder heraus
+  await img.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+  // Blättern setzt den Zoom zurück
+  await img.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
+  expect((await readZoom(page)).s).toBeGreaterThan(1);
+  await dialog.locator('[data-next]').evaluate((b: HTMLElement) => b.click());
+  await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+  expect((await readZoom(page)).s).toBe(1);
+  // Schließen setzt den Zoom zurück
+  await img.dispatchEvent('wheel', { deltaY: -200, clientX: cx, clientY: cy });
+  expect((await readZoom(page)).s).toBeGreaterThan(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.locator('.gallery__link').first().click();
+  await expect(dialog).toBeVisible();
+  expect((await readZoom(page)).s).toBe(1);
+  await expect(dialog).not.toHaveAttribute('data-zoomed', /.*/);
+});
+
+test('Lightbox-Zoom: Tasten + − 0, Pfeiltasten verschieben nur gezoomt (ungezoomt blättern sie)', async ({
+  page,
+}) => {
+  const { dialog } = await openFirst(page);
+  await page.keyboard.press('+');
+  const one = await readZoom(page);
+  expect(one.s).toBeCloseTo(1.5, 5);
+  await page.keyboard.press('+');
+  expect((await readZoom(page)).s).toBeCloseTo(2.25, 5);
+  // gezoomt: Pfeil verschiebt, blättert nicht
+  const before = await readZoom(page);
+  await page.keyboard.press('ArrowRight');
+  const after = await readZoom(page);
+  expect(after.x).toBeLessThan(before.x);
+  await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
+  await page.keyboard.press('-');
+  await page.keyboard.press('-');
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+  await page.keyboard.press('+');
+  await page.keyboard.press('0');
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+  // ungezoomt blättert der Pfeil wie bisher
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+});
+
+test('Lightbox-Zoom: Pinch mit zwei Fingern zoomt, ein Finger verschiebt, Wischen blättert dann nicht', async ({
+  page,
+}) => {
+  const { dialog, img, cx, cy } = await openFirst(page);
+  const touch = (type: string, id: number, x: number, y: number) =>
+    img.dispatchEvent(type, {
+      pointerId: id,
+      pointerType: 'touch',
+      isPrimary: id === 1,
+      clientX: x,
+      clientY: y,
+    });
+  await touch('pointerdown', 1, cx - 20, cy);
+  await touch('pointerdown', 2, cx + 20, cy);
+  await touch('pointermove', 1, cx - 60, cy);
+  await touch('pointermove', 2, cx + 60, cy);
+  const pinched = await readZoom(page);
+  near(pinched.s, 3, 0.15);
+  await expect(dialog).toHaveAttribute('data-zoomed', '');
+  // ein Finger bleibt liegen und verschiebt das Foto
+  await touch('pointerup', 2, cx + 60, cy);
+  await touch('pointermove', 1, cx - 120, cy - 10);
+  const panned = await readZoom(page);
+  expect(panned.s).toBeCloseTo(pinched.s, 5);
+  near(panned.x, pinched.x - 60);
+  await touch('pointerup', 1, cx - 120, cy - 10);
+  // eine Wischgeste über 50 px blättert gezoomt nicht
+  await touch('pointerdown', 3, cx + 80, cy);
+  await touch('pointermove', 3, cx - 80, cy);
+  await touch('pointerup', 3, cx - 80, cy);
+  await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
+  // Finger wieder zusammen: ungezoomt, Vor/Zurück sind wieder da
+  await touch('pointerdown', 4, cx - 80, cy);
+  await touch('pointerdown', 5, cx + 80, cy);
+  await touch('pointermove', 4, cx - 5, cy);
+  await touch('pointermove', 5, cx + 5, cy);
+  await touch('pointerup', 4, cx - 5, cy);
+  await touch('pointerup', 5, cx + 5, cy);
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+  await expect(dialog.locator('[data-next]')).toBeVisible();
+  await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
+});
+
+test('Lightbox-Zoom: Doppeltipp am Handy zoomt, das Foto fängt die Finger ab (touch-action: none)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { img, cx, cy } = await openFirst(page);
+  await expect(img).toHaveCSS('touch-action', 'none');
+  // Alle Tipps in einem Durchlauf: so hängt der Test nicht von der Geschwindigkeit der Maschine ab
+  const doubleTap = () =>
+    img.evaluate(
+      (el, [x, y]) => {
+        const fire = (type: string) =>
+          el.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: 7,
+              pointerType: 'touch',
+              isPrimary: true,
+              clientX: x,
+              clientY: y,
+              bubbles: true,
+            }),
+          );
+        for (let i = 0; i < 2; i++) {
+          fire('pointerdown');
+          fire('pointerup');
+        }
+      },
+      [cx, cy],
+    );
+  await doubleTap();
+  expect((await readZoom(page)).s).toBeCloseTo(2.5, 5);
+  await doubleTap();
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+});
+
+test('Lightbox-Zoom: Fokus bleibt im Dialog, wenn Vor/Zurück beim Zoomen verschwinden (Tasten + − 0 gehen weiter)', async ({
+  page,
+}) => {
+  const { dialog, img, cx, cy } = await openFirst(page);
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+  await expect(dialog.getByRole('button', { name: 'Weiter' })).toBeFocused();
+  await img.dispatchEvent('wheel', { deltaY: -200, clientX: cx, clientY: cy });
+  expect((await readZoom(page)).s).toBeGreaterThan(1);
+  // Der Fokus liegt auf „Schließen“ statt auf <body>
+  await expect(dialog.getByRole('button', { name: 'Schließen' })).toBeFocused();
+  await page.keyboard.press('+');
+  const more = await readZoom(page);
+  expect(more.s).toBeGreaterThan(1.5);
+  await page.keyboard.press('0');
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+  await expect(dialog.locator('[data-next]')).toBeVisible();
+});
+
 test('Beitragskarte zeigt Foto und Fotoanzahl', async ({ page }) => {
   await page.goto(PREVIEW_URL);
   const card = page.locator('.post-card', { hasText: 'Veinte fotos' });
@@ -709,6 +931,44 @@ test.describe('Bewegtfoto in der Galerie', () => {
     await page.keyboard.press('Escape');
     await expect(motion).toBeHidden();
     await expect(motion).not.toHaveAttribute('src', /.*/);
+  });
+
+  test('Großansicht: Doppeltipp und Tipp auf das gezoomte Foto starten die Bewegung nicht neu, ein einfacher Tipp erst nach kurzer Wartezeit', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { motionPlays: number };
+      w.motionPlays = 0;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        if (!this.hasAttribute('data-lightbox-motion')) return play.call(this);
+        w.motionPlays++;
+        return Promise.resolve();
+      };
+    });
+    const plays = () =>
+      page.evaluate(() => (window as unknown as { motionPlays: number }).motionPlays);
+    await page.goto(URL);
+    await page.locator('a[data-lightbox-item]:has(video[data-motion])').click();
+    const motion = page.locator('[data-lightbox-motion]');
+    const img = page.locator('[data-img]');
+    await expect(motion).toHaveAttribute('data-playing', '');
+    expect(await plays()).toBe(1);
+    await motion.evaluate((v) => v.dispatchEvent(new Event('ended')));
+    await expect(motion).not.toHaveAttribute('data-playing', /.*/);
+    // Doppelklick zoomt, die Bewegung startet auch nach der Wartezeit nicht neu
+    await img.dblclick();
+    await expect(page.locator('[data-lightbox]')).toHaveAttribute('data-zoomed', '');
+    await page.waitForTimeout(600);
+    expect(await plays()).toBe(1);
+    // Ein Tipp auf das gezoomte Foto startet sie ebenfalls nicht
+    await img.click();
+    await page.waitForTimeout(600);
+    expect(await plays()).toBe(1);
+    // Zurück auf 1-fach: ein einfacher Tipp spielt sie nach der kurzen Wartezeit erneut
+    await page.keyboard.press('0');
+    await img.click();
+    await expect.poll(plays).toBe(2);
   });
 
   test.describe('„Bewegung reduzieren“', () => {
