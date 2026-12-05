@@ -5,12 +5,26 @@ hidden: true
 cover: 02.jpg
 place: cholula
 photos:
+  - file: 05.jpg
+    alt: 'Foto 1 von 8'
+    caption: 'Morgens gibt''s Chilaquiles. Frittierte zerbrochene Tortillas mit Käse, Avocado und leicht scharfer Salsa. Hat mich nicht so überzeugt.'
+  - file: 06.jpg
+    alt: 'Foto 2 von 8'
   - file: 04.jpg
-    alt: 'Foto 1 von 3'
+    alt: 'Foto 3 von 8'
   - file: 02.jpg
-    alt: 'Foto 2 von 3'
+    alt: 'Foto 4 von 8'
+  - file: 07.jpg
+    alt: 'Foto 5 von 8'
+    caption: 'Ponche: Der mexikanische Punsch zur Weihnachtszeit mit Äpfeln, Birnen, Pflaumen, Zimtstangen und noch anderen Früchten.'
+  - file: 08.jpg
+    alt: 'Foto 6 von 8'
+    caption: 'Ein für die Region Puebla typischer Snack: Cemita Poblana ist ein Sandwich mit paniertem Schnitzel, Avocado, Käse. Echt lecker!'
+  - file: 09.jpg
+    alt: 'Foto 7 von 8'
+    caption: 'Im Glas war erst etwas Salsa negra, schwarze Salsa. Dann wurde mit Bier aufgefüllt, dadurch bekommt es eine leicht salzige, scharfe Note.'
   - file: 03.jpg
-    alt: 'Foto 3 von 3'
+    alt: 'Foto 8 von 8'
 translation:
   source_sha256: '27924a101d0780ad50c8db9857d73c610ca9ba2a733e3ac84a2eb21e30e8ee60'
   segments:
