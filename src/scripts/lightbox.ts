@@ -30,6 +30,8 @@ export const EMPTY_IMAGE =
 
 /** Höhe der Bedienleiste des Browser-Players am unteren Rand des Videos (px), dort wird nicht geblättert. */
 const CONTROLS_HEIGHT = 56;
+/** Zwei Tipps innerhalb dieser Zeit (ms) sind ein Doppeltipp; ebenso lange wartet das erneute Abspielen. */
+const DOUBLE_TAP_MS = 350;
 
 export function initLightbox(doc: Document = document) {
   const dialog = doc.querySelector<HTMLDialogElement>('[data-lightbox]');
@@ -141,6 +143,11 @@ export function initLightbox(doc: Document = document) {
    * reduzieren“, bleibt es beim Standbild.
    */
   let motionRun = 0;
+  let replayTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Ein geplantes „noch einmal abspielen“ (nach einem Tipp) abbrechen. */
+  function cancelReplay() {
+    clearTimeout(replayTimer);
+  }
   const reduceMotion = () =>
     doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches === true;
   const motionSrc = () => {
@@ -149,6 +156,7 @@ export function initLightbox(doc: Document = document) {
   };
   /** Bewegung sofort weg (beim Blättern ohne Überblenden) und den laufenden Abruf abbrechen. */
   function resetMotion() {
+    cancelReplay();
     motionRun++;
     motion.pause();
     delete motion.dataset.playing;
@@ -369,20 +377,30 @@ export function initLightbox(doc: Document = document) {
     }
     if (e.target === dialog || e.target === stage) dialog.close();
     // Tipp aufs Bewegtfoto: Bewegung noch einmal abspielen (nicht, solange sie noch läuft)
-    else if (e.target === img && !('playing' in motion.dataset)) playMotion();
+    // (gezoomt nicht, und erst nach dem Doppeltipp-Fenster: ein zweiter Tipp zoomt statt neu zu starten)
+    else if (e.target === img && !zoomed() && !('playing' in motion.dataset)) {
+      cancelReplay();
+      replayTimer = setTimeout(playMotion, DOUBLE_TAP_MS);
+    }
   });
 
   // Zoom des Fotos. Der Zoom wirkt über CSS-Variablen am Rahmen (--zs, --zx, --zy, siehe Gallery.astro);
   // solange gezoomt ist, trägt der Dialog data-zoomed (blendet Vor/Zurück aus).
   let view: View = { ...IDENTITY };
   const zoomed = () => view.scale > 1;
-  function applyView(next: View) {
-    view = clampView(next, img.offsetWidth, img.offsetHeight);
+  function applyView(target: View) {
+    const wasZoomed = zoomed();
+    view = clampView(target, img.offsetWidth, img.offsetHeight);
     frame.style.setProperty('--zs', String(view.scale));
     frame.style.setProperty('--zx', `${view.x}px`);
     frame.style.setProperty('--zy', `${view.y}px`);
-    if (zoomed()) dialog!.dataset.zoomed = '';
-    else delete dialog!.dataset.zoomed;
+    if (zoomed()) {
+      dialog!.dataset.zoomed = '';
+      cancelReplay(); // ein Doppeltipp ist kein einfacher Tipp
+      // Vor/Zurück verschwinden jetzt: Läge der Fokus darauf, fiele er auf <body> und der Dialog bekäme
+      // keine Tasten mehr (+ − 0, Pfeile)
+      if (!wasZoomed && (doc.activeElement === prev || doc.activeElement === next)) close.focus();
+    } else delete dialog!.dataset.zoomed;
   }
   function resetZoom() {
     pointers.clear();
@@ -417,6 +435,8 @@ export function initLightbox(doc: Document = document) {
     },
     { passive: false },
   );
+  // Firefox startet beim Ziehen am Bild sonst seine Bild-Ziehfunktion (dragstart, dann pointercancel)
+  img.addEventListener('dragstart', (e) => e.preventDefault());
   // Safari (iPhone, Mac): eigene Gesten-Ereignisse; ohne dies zoomte der Browser die ganze Seite
   for (const type of ['gesturestart', 'gesturechange']) {
     img.addEventListener(type, (e) => e.preventDefault());
@@ -525,7 +545,7 @@ export function initLightbox(doc: Document = document) {
     if (!cancelled && p.photo && !multi && !p.moved && e.timeStamp - p.downAt < 400) {
       if (
         lastTap &&
-        e.timeStamp - lastTap.t < 350 &&
+        e.timeStamp - lastTap.t < DOUBLE_TAP_MS &&
         Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40
       ) {
         lastTap = null;

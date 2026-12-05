@@ -105,7 +105,7 @@ const items = photos.map((p) => ({ ...p, media: photoMedia(slug, p.file) }));
   <figure class="lightbox__stage" data-stage>
     <div class="lightbox__photo">
       <div class="lightbox__frame">
-        <img class="lightbox__img" src={EMPTY_IMAGE} alt="" data-img />
+        <img class="lightbox__img" src={EMPTY_IMAGE} alt="" draggable="false" data-img />
         <video
           class="lightbox__motion"
           muted

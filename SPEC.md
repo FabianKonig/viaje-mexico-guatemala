@@ -415,6 +415,12 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   Browserzoom. **Solange gezoomt ist** (`data-zoomed` am Dialog): Vor/Zurück sind ausgeblendet, Wischen blättert nicht,
   Schließen, Vollbild und Zähler bleiben. Blättern, Schließen und Öffnen setzen den Zoom zurück; nach einem Ziehen
   oder Pinch löst das Loslassen keinen Klick aus (kein erneutes Abspielen der Bewegung). Videos lassen sich nicht zoomen.
+  **Fokus:** Verschwinden Vor/Zurück, während einer von beiden den Fokus hat (z. B. nach „Weiter“, dann Mausrad), setzt
+  `lightbox.ts` den Fokus auf „Schließen“; sonst fiele er auf `<body>` und der Dialog bekäme keine Tasten mehr (`+ − 0`,
+  Pfeile). **Firefox:** Das Foto ist `draggable="false"` und fängt `dragstart` ab, sonst startet Firefox beim Ziehen
+  seine Bild-Ziehfunktion (`pointercancel`) und das Verschieben bricht ab (`-webkit-user-drag: none` kennt Firefox nicht).
+  **Safari am Mac:** Der Trackpad-Pinch bewirkt im Foto nichts (`gesturestart` wird nur abgefangen, nicht ausgewertet);
+  dort zoomen Mausrad, Doppelklick und Tasten. Auf dem iPhone fängt `gesturestart` den Seitenzoom ab, der Pinch läuft über die Pointer-Ereignisse.
 - **Bewegtfotos** (`motion`, `src/scripts/motion.ts`): Über dem Standbild liegt ein `<video muted loop
   playsinline preload="none" aria-hidden tabindex="-1">`, zunächst durchsichtig (`opacity: 0`, nicht
   `hidden`, weil ein verstecktes Element nie „im Bild“ ist). Ein `IntersectionObserver` startet es,
@@ -427,7 +433,8 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   wie das Foto). Jedes Mal, wenn das Foto in der Großansicht erscheint (Öffnen, Blättern, Wischen, Tastatur),
   lädt `lightbox.ts` die Bewegung, spielt sie **einmal** von vorn und blendet sie am Ende (`ended`) mit einem
   weichen Übergang (0,3 s, `data-playing`) zum Standbild aus. Ein Tipp oder Klick aufs Foto spielt sie erneut
-  (nicht, solange sie läuft; Mauszeiger „Hand“). Beim Blättern und Schließen verschwindet sie sofort und der
+  (nicht, solange sie läuft, **nicht bei gezoomtem Foto** und erst nach 350 ms Wartezeit: folgt ein zweiter Tipp
+  (Doppeltipp zum Zoomen), wird das Abspielen abgebrochen; Mauszeiger „Hand“). Beim Blättern und Schließen verschwindet sie sofort und der
   Abruf wird abgebrochen. Bei „Bewegung reduzieren“ oder wenn der Browser das Abspielen verweigert bleibt es
   beim Standbild (bei „Bewegung reduzieren“ wird nichts geladen). Es gibt keine zusätzliche Datei: Galerie
   und Großansicht nutzen dieselbe `photos/NN.mp4`.
@@ -667,9 +674,9 @@ Befehle: [AGENTS.md › Tests](AGENTS.md#tests). Jede neue Funktion bekommt eine
 | --- | --- | --- |
 | Lint | `npm run lint` | Prettier, eingecheckte-aber-ignorierte Dateien, THIRD-PARTY-NOTICES aktuell, kein starkes Copyleft |
 | Sicherheit | CI | `npm audit --audit-level=moderate` |
-| Unit | `tests/unit` (Vitest) | je ein Testmodul pro Logikbereich: Pfade, Datumshilfen, Reisetag (Grenzfälle, Zeitzone), Ortsliste und Karte, Beitrags-Parser und Frontmatter-Prüfung, Bild-Pipeline, Kameraangaben (Positivliste, nie ein Standort), kein GPS in eingecheckten Bildern unter `content/`, Medien-Import (nur mit ffmpeg), Titelbild, PWA-Logik, Größenprüfung, CI-Testumfang, Skills (vorhanden, verweisen auf existierende AGENTS-Abschnitte), Lizenzen, SPEC↔Code (Versionen, Farben, Texte, Workflows) |
+| Unit | `tests/unit` (Vitest) | je ein Testmodul pro Logikbereich: Pfade, Datumshilfen, Reisetag (Grenzfälle, Zeitzone), Ortsliste und Karte, Beitrags-Parser und Frontmatter-Prüfung, Bild-Pipeline, Zoom-Rechenlogik der Lightbox (`zoom.test.ts`: Grenzen, Pinch, Mausrad), Kameraangaben (Positivliste, nie ein Standort), kein GPS in eingecheckten Bildern unter `content/`, Medien-Import (nur mit ffmpeg), Titelbild, PWA-Logik, Größenprüfung, CI-Testumfang, Skills (vorhanden, verweisen auf existierende AGENTS-Abschnitte), Lizenzen, SPEC↔Code (Versionen, Farben, Texte, Workflows) |
 | Build | `npm run build` | Bildskript mit Metadaten-Prüfung (Fotos: nur erlaubte Angaben, Videos: kein Standort), Größe der Seite (Warnung/Fehler), HTML-Validierung, interne Links, erlaubte externe Links, noindex/Copyright/og:image je Seite, Seitengewicht |
-| Browser | `tests/e2e` (Playwright) | Smoke (keine Konsolenfehler, keine fehlgeschlagenen oder Drittanbieter-Anfragen), Startseite, Beitragsseite, Originaltreue (byte-gleich), Schalter, Lightbox (Maus, Tastatur, Wischen), Videos (keine Anfrage vor Klick; Clips: Standbild vorab, Video erst nach „Play“, Ton nicht stumm, Teilabrufe, ohne JavaScript), Bewegtfotos (unsichtbar und ungeladen bis zum Hineinscrollen, stumm, „Bewegung reduzieren“ und ohne JavaScript nur Standbild; Großansicht: bei jedem Anzeigen einmal, dann Standbild, Tipp spielt erneut), Karte (Pillen, fester Ausschnitt Chiapas/Guatemala, spaltenweise Legende, Markergröße am Handy), Reisetag mit festgestellter Uhrzeit, PWA (Manifest, Service Worker, Cache-Bereinigung, offline, keine Vorschau-Registrierung), Rechtliches (Crawl aller Seiten: noindex, Copyright, Links, OG, keine Cookies), Layout (320–2560px, kein Überlauf, Profilbild rechts oben, Zoom, große Schrift), Barrierefreiheit (axe WCAG 2.2 AA inkl. Kontrast, Tastatur, Touch-Ziele), Unterpfad, 404, ohne JavaScript |
+| Browser | `tests/e2e` (Playwright) | Smoke (keine Konsolenfehler, keine fehlgeschlagenen oder Drittanbieter-Anfragen), Startseite, Beitragsseite, Originaltreue (byte-gleich), Schalter, Lightbox (Maus, Tastatur, Wischen, Zoom: Mausrad, Doppelklick, Ziehen, Tasten, Pinch, Doppeltipp, Fokus), Videos (keine Anfrage vor Klick; Clips: Standbild vorab, Video erst nach „Play“, Ton nicht stumm, Teilabrufe, ohne JavaScript), Bewegtfotos (unsichtbar und ungeladen bis zum Hineinscrollen, stumm, „Bewegung reduzieren“ und ohne JavaScript nur Standbild; Großansicht: bei jedem Anzeigen einmal, dann Standbild, Tipp spielt erneut), Karte (Pillen, fester Ausschnitt Chiapas/Guatemala, spaltenweise Legende, Markergröße am Handy), Reisetag mit festgestellter Uhrzeit, PWA (Manifest, Service Worker, Cache-Bereinigung, offline, keine Vorschau-Registrierung), Rechtliches (Crawl aller Seiten: noindex, Copyright, Links, OG, keine Cookies), Layout (320–2560px, kein Überlauf, Profilbild rechts oben, Zoom, große Schrift), Barrierefreiheit (axe WCAG 2.2 AA inkl. Kontrast, Tastatur, Touch-Ziele), Unterpfad, 404, ohne JavaScript |
 | Grenzfälle | `tests/fixtures/content` | Beitrag ohne Fotos, mit 20 Fotos, sehr langer Titel, sehr langer Text, ohne Ort, nur Deutsch, nur Spanisch, Sonderzeichen, GPS-/HEIC-Foto, Bewegtfoto, eigener Clip, Route mit 12 Orten |
 | Nächtlich | `nightly.yml` | alle Browser-Projekte inkl. Edge/Chrome/iPad/Galaxy, Erreichbarkeit von Palabrita, `npm audit` |
 | Manuell | `MANUAL-TESTS.md` | echte Geräte, Samsung Internet, Firefox Android, Home-Bildschirm, WhatsApp-Vorschau |
