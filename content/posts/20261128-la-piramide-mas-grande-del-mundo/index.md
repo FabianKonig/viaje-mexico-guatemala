@@ -19,7 +19,7 @@ photos:
     caption: 'Ponche: Der mexikanische Punsch zur Weihnachtszeit mit Äpfeln, Birnen, Pflaumen, Zimtstangen und noch anderen Früchten.'
   - file: 08.jpg
     alt: 'Foto 6 von 8'
-    caption: 'Eine für die Region Puebla typischer Snack: Cemita Poblana ist ein Sandwich mit paniertem Schnitzel, Avocado, Käse. Echt lecker!'
+    caption: 'Ein für die Region Puebla typischer Snack: Cemita Poblana ist ein Sandwich mit paniertem Schnitzel, Avocado, Käse. Echt lecker!'
   - file: 09.jpg
     alt: 'Foto 7 von 8'
     caption: 'Im Glas war erst etwas Salsa negra, schwarze Salsa. Dann wurde mit Bier aufgefüllt, dadurch bekommt es eine leicht salzige, scharfe Note.'
