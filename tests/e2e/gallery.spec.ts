@@ -1240,3 +1240,29 @@ test('Lightbox: ohne Vollbild-Unterstützung (z. B. iPhone) gibt es den Knopf ni
   await expect(page.locator('dialog[data-lightbox]')).toBeVisible();
   await expect(page.locator('dialog[data-lightbox] [data-fullscreen]')).toBeHidden();
 });
+
+test('Lightbox: Tipp knapp neben Vor/Zurück schließt nicht, weiter weg im Dunkeln schon', async ({
+  page,
+}) => {
+  // Handy hochkant und quer: Die Pfeile sitzen am Bildschirmrand, ein Fehltipp daneben darf nichts schließen
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto(EXAMPLE);
+    const dialog = page.locator('dialog[data-lightbox]');
+    await page.locator('.gallery__link').nth(1).click();
+    await expect(dialog).toBeVisible();
+    const next = (await dialog.locator('[data-next]').boundingBox())!;
+    const edge = size.width - 3; // Randstreifen rechts, dort liegt kein Foto
+    const y = next.y + next.height / 2;
+    // knapp unter und über dem Pfeil: nichts passiert
+    await page.mouse.click(edge, next.y + next.height + 30);
+    await page.mouse.click(edge, next.y - 30);
+    await expect(dialog).toBeVisible();
+    // weit genug weg vom Pfeil im dunklen Bereich: schließt
+    await page.mouse.click(edge, y > size.height / 2 ? 90 : size.height - 20);
+    await expect(dialog).toBeHidden();
+  }
+});
