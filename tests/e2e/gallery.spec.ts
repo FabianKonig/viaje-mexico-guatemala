@@ -130,9 +130,7 @@ async function openFirst(page: import('@playwright/test').Page) {
   return { dialog, img, box, cx: box.x + box.width / 2, cy: box.y + box.height / 2 };
 }
 
-test('Lightbox-Zoom: Mausrad zoomt bis 4-fach, blendet Vor/Zurück aus, Zurückzoomen blendet sie ein', async ({
-  page,
-}) => {
+test('Lightbox-Zoom: Mausrad zoomt bis 4-fach, Vor/Zurück bleiben sichtbar', async ({ page }) => {
   const { dialog, img, cx, cy } = await openFirst(page);
   await expect(dialog.locator('[data-next]')).toBeVisible();
   await img.dispatchEvent('wheel', { deltaY: -100, clientX: cx, clientY: cy });
@@ -140,8 +138,8 @@ test('Lightbox-Zoom: Mausrad zoomt bis 4-fach, blendet Vor/Zurück aus, Zurückz
   expect(first.s).toBeGreaterThan(1.1);
   expect(first.s).toBeLessThan(2);
   await expect(dialog).toHaveAttribute('data-zoomed', '');
-  await expect(dialog.locator('[data-next]')).toBeHidden();
-  await expect(dialog.locator('[data-prev]')).toBeHidden();
+  await expect(dialog.locator('[data-next]')).toBeVisible();
+  await expect(dialog.locator('[data-prev]')).toBeVisible();
   // Schließen, Vollbild und Zähler bleiben
   await expect(dialog.locator('[data-close]')).toBeVisible();
   await expect(dialog.locator('[data-count]')).toBeVisible();
@@ -191,7 +189,7 @@ test('Lightbox-Zoom: Doppelklick zoomt hinein und wieder heraus, Ziehen verschie
   // Blättern setzt den Zoom zurück
   await img.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
   expect((await readZoom(page)).s).toBeGreaterThan(1);
-  await dialog.locator('[data-next]').evaluate((b: HTMLElement) => b.click());
+  await dialog.locator('[data-next]').click();
   await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
   expect((await readZoom(page)).s).toBe(1);
   // Schließen setzt den Zoom zurück
@@ -308,7 +306,28 @@ test('Lightbox-Zoom: Doppeltipp am Handy zoomt, das Foto fängt die Finger ab (t
   expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
 });
 
-test('Lightbox-Zoom: Fokus bleibt im Dialog, wenn Vor/Zurück beim Zoomen verschwinden (Tasten + − 0 gehen weiter)', async ({
+test('Lightbox-Zoom: Weiter und Zurück funktionieren im gezoomten Foto und setzen den Zoom auf 1-fach zurück', async ({
+  page,
+}) => {
+  const { dialog, img, cx, cy } = await openFirst(page);
+  const count = dialog.locator('[data-count]');
+  await img.dispatchEvent('wheel', { deltaY: -300, clientX: cx, clientY: cy });
+  expect((await readZoom(page)).s).toBeGreaterThan(1.5);
+  await expect(dialog).toHaveAttribute('data-zoomed', '');
+  // Weiter im gezoomten Foto: nächstes Foto, wieder 1-fach
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(count).toHaveText('2 / 3');
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+  await expect(dialog).not.toHaveAttribute('data-zoomed', /.*/);
+  // Zurück im gezoomten Foto: voriges Foto, wieder 1-fach
+  await img.dispatchEvent('wheel', { deltaY: -300, clientX: cx, clientY: cy });
+  expect((await readZoom(page)).s).toBeGreaterThan(1.5);
+  await dialog.getByRole('button', { name: 'Zurück' }).click();
+  await expect(count).toHaveText('1 / 3');
+  expect(await readZoom(page)).toEqual({ s: 1, x: 0, y: 0 });
+});
+
+test('Lightbox-Zoom: der Fokus bleibt auf „Weiter“, die Tasten + − 0 gehen weiter', async ({
   page,
 }) => {
   const { dialog, img, cx, cy } = await openFirst(page);
@@ -317,8 +336,7 @@ test('Lightbox-Zoom: Fokus bleibt im Dialog, wenn Vor/Zurück beim Zoomen versch
   await expect(dialog.getByRole('button', { name: 'Weiter' })).toBeFocused();
   await img.dispatchEvent('wheel', { deltaY: -200, clientX: cx, clientY: cy });
   expect((await readZoom(page)).s).toBeGreaterThan(1);
-  // Der Fokus liegt auf „Schließen“ statt auf <body>
-  await expect(dialog.getByRole('button', { name: 'Schließen' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Weiter' })).toBeFocused();
   await page.keyboard.press('+');
   const more = await readZoom(page);
   expect(more.s).toBeGreaterThan(1.5);

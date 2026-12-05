@@ -412,12 +412,11 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   (und das Bewegtfoto darüber) wird per `transform` (CSS-Variablen `--zs`, `--zx`, `--zy` am Rahmen) vergrößert; der
   Rahmen schneidet ab. `touch-action: none` liegt nur am Foto (die Finger gehören dort dem Skript statt dem Zoom der ganzen
   Seite; `gesturestart` ist für Safari abgefangen), Hintergrund und Bildunterschrift behalten Scrollen und
-  Browserzoom. **Solange gezoomt ist** (`data-zoomed` am Dialog): Vor/Zurück sind ausgeblendet, Wischen blättert nicht,
-  Schließen, Vollbild und Zähler bleiben. Blättern, Schließen und Öffnen setzen den Zoom zurück; nach einem Ziehen
+  Browserzoom. **Solange gezoomt ist** (`data-zoomed` am Dialog): Wischen blättert nicht (es verschiebt das Foto),
+  **Vor/Zurück bleiben sichtbar und bedienbar** (Wunsch des Autors), ebenso Schließen, Vollbild und Zähler. Blättern
+  (Knöpfe, Tasten), Schließen und Öffnen setzen den Zoom zurück, das nächste Foto erscheint also in 1-fach; nach einem Ziehen
   oder Pinch löst das Loslassen keinen Klick aus (kein erneutes Abspielen der Bewegung). Videos lassen sich nicht zoomen.
-  **Fokus:** Verschwinden Vor/Zurück, während einer von beiden den Fokus hat (z. B. nach „Weiter“, dann Mausrad), setzt
-  `lightbox.ts` den Fokus auf „Schließen“; sonst fiele er auf `<body>` und der Dialog bekäme keine Tasten mehr (`+ − 0`,
-  Pfeile). **Firefox:** Das Foto ist `draggable="false"` und fängt `dragstart` ab, sonst startet Firefox beim Ziehen
+  **Firefox:** Das Foto ist `draggable="false"` und fängt `dragstart` ab, sonst startet Firefox beim Ziehen
   seine Bild-Ziehfunktion (`pointercancel`) und das Verschieben bricht ab (`-webkit-user-drag: none` kennt Firefox nicht).
   **Safari am Mac:** Der Trackpad-Pinch bewirkt im Foto nichts (`gesturestart` wird nur abgefangen, nicht ausgewertet);
   dort zoomen Mausrad, Doppelklick und Tasten. Auf dem iPhone fängt `gesturestart` den Seitenzoom ab, der Pinch läuft über die Pointer-Ereignisse.

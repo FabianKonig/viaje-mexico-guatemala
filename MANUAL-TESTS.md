@@ -30,8 +30,8 @@ pro Gerät.
 5. **Foto** antippen: Großansicht füllt den Bildschirm (iPhone: auch mit Adressleiste), Zähler
    „1 / N“, Wischen nach links/rechts blättert, ✕ schließt, danach steht man wieder beim Foto.
    **Zoom** (vor allem **Firefox Android**, Chrome Android, iPhone): mit zwei Fingern auseinanderziehen
-   zoomt bis 4-fach, ein Finger verschiebt, Doppeltipp zoomt ein und aus; beim Zoomen verschwinden Vor/Zurück,
-   ✕ bleibt; Zusammenziehen bringt sie zurück. Computer: Mausrad, Doppelklick, Ziehen.
+   zoomt bis 4-fach, ein Finger verschiebt, Doppeltipp zoomt ein und aus; Vor/Zurück und ✕ bleiben
+   auch gezoomt sichtbar; Tippen auf Vor/Zurück zeigt das andere Foto wieder in 1-fach. Computer: Mausrad, Doppelklick, Ziehen.
 6. Querformat drehen: Großansicht und Seite passen sich an.
 7. **Schrift größer stellen** (iOS: Einstellungen → Anzeige → Textgröße; Android: Schriftgröße):
    nichts überlappt.
