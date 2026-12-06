@@ -243,7 +243,8 @@ Pink #D4457A erreicht mit Text nur 3,6–4,1:1, deshalb gibt es für Beschriftun
   Lange Wörter brechen um (`overflow-wrap`), nichts läuft über den Kartenrand.
   Als Karten erscheinen nur die **6 neuesten** Beiträge. Gibt es mehr, folgt darunter ein eingeklapptes
   Feld „Ältere Beiträge (N)“ (natives `<details>`, funktioniert ohne JavaScript, `#aeltere-beitraege`):
-  aufgeklappt eine Liste aller übrigen Beiträge, neueste zuerst, je Zeile Ort · Reisetag und Titel
+  aufgeklappt eine Liste aller übrigen Beiträge, neueste zuerst, je Zeile links ein kleines Vorschaubild (dasselbe
+  Titelbild wie auf der Karte, 3:2, dekorativ mit `alt=""`; Handy 72×48 px, ab 700 px 96×64 px) und rechts Ort · Reisetag und Titel
   (Komponente `OlderPosts.astro`, Anzahl `RECENT_COUNT` in `index.astro`). Bis 6 Beiträge gibt es das Feld nicht (der E2E-Test mit echten Inhalten rechnet mit der tatsächlichen Beitragszahl, nicht mit einer festen).
 - **Palabrita-Kachel** ganz unten vor dem Fußbereich: volle Marigold-Kachel mit Rahmen und hartem
   Schatten, links Karteikarten-Illustration (eigenes SVG), „Kennst du schon meine Vokabellern-App?“,

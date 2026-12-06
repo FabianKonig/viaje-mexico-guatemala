@@ -140,6 +140,13 @@ test.describe('Ältere Beiträge', () => {
     await expect(details.locator('.older__link').first()).toBeHidden();
     await details.locator('summary').click();
     await expect(details.locator('.older__link').first()).toBeVisible();
+    // Beiträge mit Titelbild: kleines, dekoratives Vorschaubild links vom Text (nicht jeder Testbeitrag hat Fotos)
+    const imgs = details.locator('.older__link .older__img');
+    expect(await imgs.count()).toBeGreaterThan(0);
+    await expect(imgs.first()).toHaveAttribute('alt', '');
+    const box = await imgs.first().boundingBox();
+    expect(box!.width).toBeLessThanOrEqual(96);
+    expect(box!.height).toBeLessThanOrEqual(64);
     // Reihenfolge: neueste zuerst, alle älter als die Karten
     const dates = await page.evaluate(() => ({
       cards: [...document.querySelectorAll('.post-grid time')].map((t) =>

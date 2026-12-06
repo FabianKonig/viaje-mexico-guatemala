@@ -7,6 +7,7 @@ import type { Post } from '../lib/content';
 import { formatDateDe } from '../lib/dates';
 import { tripDayNumber } from '../lib/travelDay';
 import { href } from '../lib/site';
+import { postCover } from '../lib/media';
 
 interface Props {
   posts: Post[];
@@ -14,7 +15,11 @@ interface Props {
 const { posts } = Astro.props;
 const rows = posts.map((post) => {
   const day = tripDayNumber(post.date);
-  return { post, when: day >= 1 ? `Tag ${day}` : formatDateDe(post.date) };
+  return {
+    post,
+    when: day >= 1 ? `Tag ${day}` : formatDateDe(post.date),
+    cover: postCover(post)?.media,
+  };
 });
 ---
 
@@ -24,15 +29,28 @@ const rows = posts.map((post) => {
       Ältere Beiträge <span class="older__count">({rows.length})</span>
     </summary>
     <ul class="older__list" role="list">
-      {rows.map(({ post, when }) => (
+      {rows.map(({ post, when, cover }) => (
         <li>
           <a class="older__link" href={href(`entradas/${post.slug}/`)}>
-            <span class="older__meta">
-              {post.place && <span>{post.place.name}</span>}
-              {post.place && <span aria-hidden="true"> · </span>}
-              <time datetime={post.date}>{when}</time>
+            {cover && (
+              <img
+                class="older__img"
+                src={href(cover.thumb400)}
+                width={cover.thumbWidth}
+                height={cover.thumbHeight}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+            <span class="older__text">
+              <span class="older__meta">
+                {post.place && <span>{post.place.name}</span>}
+                {post.place && <span aria-hidden="true"> · </span>}
+                <time datetime={post.date}>{when}</time>
+              </span>
+              <span class="older__title">{post.title}</span>
             </span>
-            <span class="older__title">{post.title}</span>
           </a>
         </li>
       ))}
@@ -81,15 +99,36 @@ const rows = posts.map((post) => {
   }
   .older__link {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 14px;
     min-height: 44px;
-    padding: 12px 0;
+    padding: 10px 0;
     color: var(--ink);
     text-decoration: none;
   }
   .older__link:hover .older__title {
     text-decoration: underline;
+  }
+  /* Kleines Vorschaubild (3:2), Handy 72 px, Computer 96 px breit */
+  .older__img {
+    flex: none;
+    width: 72px;
+    height: 48px;
+    object-fit: cover;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+  }
+  .older__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  @media (min-width: 700px) {
+    .older__img {
+      width: 96px;
+      height: 64px;
+    }
   }
   .older__meta {
     font-weight: 700;
