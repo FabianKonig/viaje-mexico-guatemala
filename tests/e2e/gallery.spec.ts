@@ -1606,47 +1606,46 @@ test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () =
     await expect(dialog).toBeHidden();
   });
 
-  test('gezoomt, Foto schon am Rand: 2 px Wackeln im Kreis ist ein Tipp und blättert', async ({
-    page,
-  }) => {
-    const { dialog, next: nextAt } = await openSecond(page, SIZES[0]);
-    const img = dialog.locator('[data-img]');
-    const box = (await img.boundingBox())!;
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    await expect.poll(async () => (await readZoom(page)).s).toBeGreaterThan(1);
-    const n = await nextAt();
-    await img.evaluate(
-      (el, [x, y]) => {
-        const fire = (type: string, id: number, cx: number) =>
-          el.dispatchEvent(
-            new PointerEvent(type, {
-              pointerId: id,
-              pointerType: 'touch',
-              isPrimary: true,
-              clientX: cx,
-              clientY: y,
-              bubbles: true,
-            }),
-          );
-        // erst weit nach links ziehen: das Foto sitzt danach am Rand
-        for (const id of [21, 22]) {
-          fire('pointerdown', id, 300);
-          fire('pointermove', id, 0);
-          fire('pointerup', id, 0);
-        }
-        // Wackeln um 2 px weiter nach links: die Ansicht ändert sich nicht
-        fire('pointerdown', 23, x - 30);
-        fire('pointermove', 23, x - 32);
-        fire('pointerup', 23, x - 32);
-        el.dispatchEvent(
-          new MouseEvent('click', { clientX: x - 32, clientY: y, detail: 1, bubbles: true }),
-        );
-      },
-      [n.x, n.y],
-    );
-    await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
-  });
+  for (const size of SIZES) {
+    test(`${size.name}: gezoomt blättert ein Tipp im Kreis nicht, der Zoom bleibt; Doppeltipp dort zoomt aus`, async ({
+      page,
+    }) => {
+      const { dialog, next: nextAt } = await openSecond(page, size);
+      const img = dialog.locator('[data-img]');
+      const box = (await img.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect.poll(async () => (await readZoom(page)).s).toBeGreaterThan(1);
+      const n = await nextAt();
+      // Einzelner Tipp 40 px neben der Pfeilmitte (ungezoomt würde er blättern)
+      await page.touchscreen.tap(n.x - 40, n.y);
+      await page.waitForTimeout(500); // länger als das Doppeltipp-Fenster
+      await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+      expect((await readZoom(page)).s).toBeGreaterThan(1);
+      // Doppeltipp an derselben Stelle zoomt aus und blättert nicht (Doppeltipp gilt nur auf dem Foto;
+      // hochkant liegt der Punkt darauf, quer neben dem Foto, dann in der Fotomitte)
+      const onPhoto = await page.evaluate(
+        ([x, y]) => document.elementFromPoint(x, y)?.matches('[data-img]') ?? false,
+        [n.x - 40, n.y],
+      );
+      if (size.name === 'hochkant') expect(onPhoto).toBe(true);
+      const dt = onPhoto
+        ? { x: n.x - 40, y: n.y }
+        : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await page.touchscreen.tap(dt.x, dt.y);
+      await page.touchscreen.tap(dt.x, dt.y);
+      await expect.poll(async () => (await readZoom(page)).s).toBe(1);
+      await page.waitForTimeout(500);
+      await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+      // Der Pfeil selbst blättert gezoomt weiter (und setzt den Zoom zurück)
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect.poll(async () => (await readZoom(page)).s).toBeGreaterThan(1);
+      await dialog.locator('[data-next]').tap();
+      await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
+      expect((await readZoom(page)).s).toBe(1);
+    });
+  }
 
   test('Eingabeart gilt nur für eine Sitzung: nach Schließen und Öffnen blättert ein Klick ohne Zeiger nicht', async ({
     page,

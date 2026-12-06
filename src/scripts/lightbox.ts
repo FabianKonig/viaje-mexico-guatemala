@@ -12,7 +12,8 @@
  * mit dem Finger oder der Maus verschieben; solange gezoomt ist, ist das Wischen pausiert (Vor/Zurück bleiben bedienbar).
  * Am Touchgerät blättert ein Tipp in einem unsichtbaren Kreis (50 px Radius) um die Mitte jedes sichtbaren
  * Pfeils wie ein Tipp auf den Pfeil, auch wenn er aufs Foto fällt; das hat Vorrang vor „Bewegtfoto erneut
- * abspielen“ und Doppeltipp-Zoom. Gesten (Wischen, Pinch, Verschieben) bleiben unberührt, die Maus auch.
+ * abspielen“ und Doppeltipp-Zoom. Nur ungezoomt (gezoomt blättern nur die Pfeile selbst).
+ * Gesten (Wischen, Pinch, Verschieben) bleiben unberührt, die Maus auch.
  */
 import { nearBox, withinCircle } from '../lib/hit';
 import {
@@ -34,8 +35,6 @@ export const EMPTY_IMAGE =
 
 /** Höhe der Bedienleiste des Browser-Players am unteren Rand des Videos (px), dort wird nicht geblättert. */
 const CONTROLS_HEIGHT = 56;
-/** Bewegung (px), über der ein Finger auf dem gezoomten Foto es verschiebt statt zu tippen (Wackeln bleibt ein Tipp). */
-const PAN_SLOP = 4;
 /** Zwei Tipps innerhalb dieser Zeit (ms) sind ein Doppeltipp; ebenso lange wartet das erneute Abspielen. */
 const DOUBLE_TAP_MS = 350;
 
@@ -382,9 +381,10 @@ export function initLightbox(doc: Document = document) {
   }
   const nearNav = (x: number, y: number) =>
     [prev, next].some((b) => !b.hidden && nearBox(x, y, b.getBoundingClientRect()));
-  /** Richtung (-1 zurück, +1 weiter, 0 keine), wenn ein Touch-Tipp im Kreis um einen sichtbaren Pfeil liegt. Maus nie. */
+  /** Richtung (-1 zurück, +1 weiter, 0 keine), wenn ein Touch-Tipp im Kreis um einen sichtbaren Pfeil liegt. Maus nie, gezoomt nie. */
   function navTapDirection(x: number, y: number, pointerType: string): number {
-    if (pointerType === 'mouse') return 0;
+    // Gezoomt gilt der Kreis nicht: ein Tipp am Rand soll den Zoom nicht verwerfen (die Pfeile selbst blättern weiter)
+    if (pointerType === 'mouse' || zoomed()) return 0;
     // Bedienleiste des Videos (unten): dort gehört der Tipp dem Player
     // (nur solange der Player Bedienelemente zeigt; ein Standbild mit Play-Knopf hat keine Leiste)
     const v = video.hidden || !video.controls ? null : video.getBoundingClientRect();
@@ -505,7 +505,6 @@ export function initLightbox(doc: Document = document) {
     downAt: number;
     photo: boolean; // Berührung begann auf dem Foto
     moved: boolean;
-    panned: boolean; // das Foto hat sich beim Ziehen tatsächlich verschoben
   }
   const pointers = new Map<number, Tracked>();
   let pinchStart: { dist: number; mid: Point; view: View } | null = null;
@@ -547,7 +546,6 @@ export function initLightbox(doc: Document = document) {
       downAt: e.timeStamp,
       photo: e.target === img,
       moved: false,
-      panned: false,
     });
     if (pointers.size > 1) multi = true;
     // Wischen zum Blättern: nur mit einem Finger (nicht Maus) und nur ungezoomt
@@ -586,15 +584,7 @@ export function initLightbox(doc: Document = document) {
         ),
       );
     } else if (pan && p.photo) {
-      const before = view;
       applyView(panBy(view, p.x - lastX, p.y - lastY, img.offsetWidth, img.offsetHeight));
-      // Nur wenn sich die Ansicht wirklich ändert (nicht am Rand) und der Finger mehr als ein Wackeln
-      // (PAN_SLOP, bewusst kleiner als die 10 px von „moved“) gezogen hat (mehr als PAN_SLOP), ist es kein Tipp mehr
-      if (
-        (view.x !== before.x || view.y !== before.y) &&
-        Math.hypot(p.x - p.downX, p.y - p.downY) > PAN_SLOP
-      )
-        p.panned = true;
       pan = { x: p.x, y: p.y };
     }
   });
@@ -604,11 +594,11 @@ export function initLightbox(doc: Document = document) {
     pointers.delete(e.pointerId);
     rebase();
     // War es ein Ziehen oder Pinch, löst das Loslassen keinen Klick aus (z. B. „Bewegung erneut abspielen“)
-    if (multi || ((p.moved || p.panned) && zoomed())) blockNextClick();
+    if (multi || (p.moved && zoomed())) blockNextClick();
     // Ein Ziehen mit dem Finger, das kein Wischen ist, blättert auch im Tipp-Kreis nie (nur dort, sonst bleibt alles wie sonst)
-    if (e.pointerType !== 'mouse' && (p.moved || p.panned)) dragged = true;
+    if (e.pointerType !== 'mouse' && p.moved) dragged = true;
     // Doppeltipp / Doppelklick aufs Foto: ein- und auszoomen
-    // (nicht im Tipp-Kreis um einen Pfeil: dort blättert der Tipp, siehe click)
+    // (ungezoomt nicht im Tipp-Kreis um einen Pfeil: dort blättert der Tipp, siehe click)
     if (
       !cancelled &&
       p.photo &&
