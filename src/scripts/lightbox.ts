@@ -588,6 +588,8 @@ export function initLightbox(doc: Document = document) {
       pan = { x: p.x, y: p.y };
     }
   });
+  /** Der Tipp auf das Video hat schon über die Zeiger-Ereignisse geblättert (dann tut die Touch-Rückfalllösung nichts). */
+  let videoTapNavigated = false;
   const release = (e: PointerEvent, cancelled: boolean) => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
@@ -625,6 +627,7 @@ export function initLightbox(doc: Document = document) {
       const dir = navTapDirection(e.clientX, e.clientY, e.pointerType);
       if (dir !== 0) {
         tracking = false;
+        videoTapNavigated = true;
         blockNextClick();
         show(index + dir);
         return;
@@ -641,6 +644,33 @@ export function initLightbox(doc: Document = document) {
       show(dx < 0 ? index + 1 : index - 1);
     }
   };
+  // Rückfall für Firefox: Auf einem Video mit Bedienelementen schickt es dem Seitencode nur Touch-Ereignisse
+  // (weder Zeiger-Ereignisse noch click), der Kreis um „Zurück/Weiter“ blättert dort darum schon beim Loslassen
+  let videoTouch: { x: number; y: number } | null = null;
+  stage.addEventListener('touchstart', (e) => {
+    videoTapNavigated = false;
+    const t = e.touches[0];
+    videoTouch =
+      e.touches.length === 1 && e.target === video && video.controls
+        ? { x: t.clientX, y: t.clientY }
+        : null;
+  });
+  stage.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (videoTouch && Math.hypot(t.clientX - videoTouch.x, t.clientY - videoTouch.y) > 10)
+      videoTouch = null;
+  });
+  stage.addEventListener('touchend', (e) => {
+    const start = videoTouch;
+    videoTouch = null;
+    if (!start || videoTapNavigated || e.touches.length > 0) return;
+    const dir = navTapDirection(start.x, start.y, 'touch');
+    if (dir === 0) return;
+    tracking = false;
+    blockNextClick();
+    cancelReplay();
+    show(index + dir);
+  });
   stage.addEventListener('pointerup', (e) => release(e, false));
   stage.addEventListener('pointercancel', (e) => release(e, true));
 }
