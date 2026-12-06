@@ -34,7 +34,7 @@ export const EMPTY_IMAGE =
 
 /** Höhe der Bedienleiste des Browser-Players am unteren Rand des Videos (px), dort wird nicht geblättert. */
 const CONTROLS_HEIGHT = 56;
-/** Bewegung (px), ab der ein Finger auf dem gezoomten Foto es verschiebt statt zu tippen (Wackeln bleibt ein Tipp). */
+/** Bewegung (px), über der ein Finger auf dem gezoomten Foto es verschiebt statt zu tippen (Wackeln bleibt ein Tipp). */
 const PAN_SLOP = 4;
 /** Zwei Tipps innerhalb dieser Zeit (ms) sind ein Doppeltipp; ebenso lange wartet das erneute Abspielen. */
 const DOUBLE_TAP_MS = 350;
@@ -323,6 +323,7 @@ export function initLightbox(doc: Document = document) {
   next.addEventListener('click', () => show(index + 1));
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    lastPointerType = 'mouse'; // die Eingabeart gilt nur für eine Sitzung der Großansicht
     doc.documentElement.classList.remove('has-lightbox');
     fsExit();
     img.src = EMPTY_IMAGE;
@@ -424,7 +425,7 @@ export function initLightbox(doc: Document = document) {
     const dir =
       dragged || (e.target as Element).closest('button, [data-caption], [data-info-row]')
         ? 0
-        : navTapDirection(e.clientX, e.clientY, lastPointerType);
+        : navTapDirection(e.clientX, e.clientY, (e as PointerEvent).pointerType || lastPointerType);
     if (e.detail > 0 && dir !== 0) {
       cancelReplay();
       show(index + dir);
@@ -588,7 +589,7 @@ export function initLightbox(doc: Document = document) {
       const before = view;
       applyView(panBy(view, p.x - lastX, p.y - lastY, img.offsetWidth, img.offsetHeight));
       // Nur wenn sich die Ansicht wirklich ändert (nicht am Rand) und der Finger mehr als ein Wackeln
-      // (PAN_SLOP, bewusst kleiner als die 10 px von „moved“) gezogen hat, ist es kein Tipp mehr
+      // (PAN_SLOP, bewusst kleiner als die 10 px von „moved“) gezogen hat (mehr als PAN_SLOP), ist es kein Tipp mehr
       if (
         (view.x !== before.x || view.y !== before.y) &&
         Math.hypot(p.x - p.downX, p.y - p.downY) > PAN_SLOP

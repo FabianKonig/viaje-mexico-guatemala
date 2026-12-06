@@ -1387,12 +1387,12 @@ test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () =
               bubbles: true,
             }),
           );
-        fire('pointerdown', x - 30);
-        fire('pointermove', x - 60);
-        fire('pointermove', x - 90);
-        fire('pointerup', x - 90);
+        fire('pointerdown', x - 80);
+        fire('pointermove', x - 55);
+        fire('pointermove', x - 30);
+        fire('pointerup', x - 30);
         el.dispatchEvent(
-          new MouseEvent('click', { clientX: x - 90, clientY: y, detail: 1, bubbles: true }),
+          new MouseEvent('click', { clientX: x - 30, clientY: y, detail: 1, bubbles: true }),
         );
       },
       [next.x, next.y],
@@ -1646,5 +1646,34 @@ test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () =
       [n.x, n.y],
     );
     await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
+  });
+
+  test('Eingabeart gilt nur für eine Sitzung: nach Schließen und Öffnen blättert ein Klick ohne Zeiger nicht', async ({
+    page,
+  }) => {
+    const { dialog, next: nextAt } = await openSecond(page, SIZES[0]);
+    let n = await nextAt();
+    await page.touchscreen.tap(n.x - 40, n.y); // Touch-Tipp im Kreis: 2 → 3
+    await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
+    await dialog.evaluate((el: HTMLDialogElement) => el.close());
+    await expect(dialog).toBeHidden();
+    // Öffnen ohne Zeiger-Ereignis (kein pointerdown)
+    await page
+      .locator('.gallery__link')
+      .nth(1)
+      .evaluate((el) => (el as HTMLElement).click());
+    await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+    n = await nextAt();
+    await dialog
+      .locator('[data-img]')
+      .evaluate(
+        (el, [x, y]) =>
+          el.dispatchEvent(
+            new MouseEvent('click', { clientX: x - 40, clientY: y, detail: 1, bubbles: true }),
+          ),
+        [n.x, n.y],
+      );
+    await page.waitForTimeout(500);
+    await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
   });
 });
