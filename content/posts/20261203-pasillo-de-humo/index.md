@@ -1,7 +1,6 @@
 ---
 title: 'Pasillo de Humo'
 titleDe: 'Passage des Rauches'
-hidden: true
 place: oaxaca
 cover: 05.jpg
 photos:

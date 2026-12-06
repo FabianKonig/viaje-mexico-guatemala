@@ -1,7 +1,6 @@
 ---
 title: 'Puebla, qué bonita'
 titleDe: 'Puebla, wie schön'
-hidden: true
 cover: 11.jpg
 place: puebla
 photos:

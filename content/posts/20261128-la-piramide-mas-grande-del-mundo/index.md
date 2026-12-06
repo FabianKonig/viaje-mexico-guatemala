@@ -1,7 +1,6 @@
 ---
 title: 'La Pirámide Más Grande del Mundo'
 titleDe: 'Die größte Pyramide der Welt'
-hidden: true
 cover: 02.jpg
 place: cholula
 photos:
