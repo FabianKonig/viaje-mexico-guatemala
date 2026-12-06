@@ -2,6 +2,7 @@
 title: 'Museo de Antropología'
 titleDe: 'Museum für Anthropologie'
 place: ciudad-de-mexico
+cover: 01.jpg
 photos:
   - file: 13.jpg
     alt: 'Foto 1 von 13'
