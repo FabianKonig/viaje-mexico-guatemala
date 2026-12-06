@@ -617,7 +617,19 @@ export function initLightbox(doc: Document = document) {
         blockNextClick();
       } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     }
+    // Tipp im Kreis auf ein Video mit Bedienelementen: Chrome schickt danach keinen click (der Tipp gehört
+    // dem Player), darum blättert der Kreis dort schon beim Loslassen; ein folgender click (Safari) tut nichts
+    const videoTap = !cancelled && !multi && !p.moved && e.target === video && video.controls;
     if (pointers.size === 0) multi = false;
+    if (videoTap) {
+      const dir = navTapDirection(e.clientX, e.clientY, e.pointerType);
+      if (dir !== 0) {
+        tracking = false;
+        blockNextClick();
+        show(index + dir);
+        return;
+      }
+    }
     // Wischen zum Blättern
     if (!tracking) return;
     tracking = false;

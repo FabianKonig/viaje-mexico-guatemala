@@ -1675,4 +1675,85 @@ test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () =
     await page.waitForTimeout(500);
     await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
   });
+
+  test.describe('mit Video und Bewegtfoto', () => {
+    const URL = PREVIEW_URL + 'entradas/20261203-gps-y-heic/'; // 3 Fotos (das 3. mit Bewegung), 1 Video
+    const at = async (page: import('@playwright/test').Page, x: number, y: number, sel: string) =>
+      page.evaluate(([px, py, s]) => document.elementFromPoint(px, py)?.matches(s) ?? false, [
+        x,
+        y,
+        sel,
+      ] as const);
+    const mid = async (page: import('@playwright/test').Page, sel: string) => {
+      const b = (await page.locator(`dialog[data-lightbox] ${sel}`).boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+
+    test('Tipp im Kreis auf ein Bewegtfoto blättert und spielt die Bewegung nicht erneut', async ({
+      page,
+    }) => {
+      // Abspielen zählen statt dekodieren (wie im Bewegtfoto-Test oben)
+      await page.addInitScript(() => {
+        const w = window as unknown as { motionPlays: number };
+        w.motionPlays = 0;
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+          if (!this.hasAttribute('data-lightbox-motion')) return play.call(this);
+          w.motionPlays++;
+          return Promise.resolve();
+        };
+      });
+      const plays = () =>
+        page.evaluate(() => (window as unknown as { motionPlays: number }).motionPlays);
+      await page.setViewportSize(SIZES[0]);
+      await page.goto(URL);
+      const dialog = page.locator('dialog[data-lightbox]');
+      await page.locator('a[data-lightbox-item]:has(video[data-motion])').click();
+      await expect(dialog.locator('[data-count]')).toHaveText('3 / 4');
+      const motion = dialog.locator('[data-lightbox-motion]');
+      await expect(motion).toHaveAttribute('data-playing', '');
+      await motion.evaluate((v) => v.dispatchEvent(new Event('ended')));
+      await expect(motion).not.toHaveAttribute('data-playing', /.*/);
+      expect(await plays()).toBe(1);
+      // 40 px neben der Mitte von „Zurück“: im Kreis und auf dem Foto (ohne Kreis spielte der Tipp die Bewegung)
+      const p = await mid(page, '[data-prev]');
+      expect(await at(page, p.x + 40, p.y, '[data-img]')).toBe(true);
+      await page.touchscreen.tap(p.x + 40, p.y);
+      await expect(dialog.locator('[data-count]')).toHaveText('2 / 4');
+      await page.waitForTimeout(600); // länger als die Wartezeit vor dem erneuten Abspielen
+      expect(await plays()).toBe(1);
+      await expect(motion).toBeHidden();
+    });
+
+    test('Tipp im Kreis auf ein Video blättert, als Standbild und bei laufendem Player', async ({
+      page,
+    }) => {
+      await page.setViewportSize(SIZES[0]);
+      await page.goto(URL);
+      const dialog = page.locator('dialog[data-lightbox]');
+      const count = dialog.locator('[data-count]');
+      const video = dialog.locator('video[data-video]');
+      // Standbild mit Play-Knopf (über Weiter erreicht): ein Tipp im Kreis um „Zurück“ auf dem Video blättert
+      await page.locator('.gallery__link').nth(2).click();
+      await expect(count).toHaveText('3 / 4');
+      await dialog.locator('[data-next]').tap();
+      await expect(count).toHaveText('4 / 4');
+      await expect(dialog.locator('[data-play]')).toBeVisible();
+      let p = await mid(page, '[data-prev]');
+      expect(await at(page, p.x + 40, p.y, '[data-video]')).toBe(true);
+      await page.touchscreen.tap(p.x + 40, p.y);
+      await expect(count).toHaveText('3 / 4');
+      await expect(video).toBeHidden();
+      // Laufender Player (Kachel angetippt: Bedienelemente an): ebenso, das Video wird angehalten und freigegeben
+      await dialog.evaluate((el: HTMLDialogElement) => el.close());
+      await page.locator('a[data-clip-item]').click();
+      await expect(count).toHaveText('4 / 4');
+      await expect(video).toHaveAttribute('controls', '');
+      p = await mid(page, '[data-prev]');
+      expect(await at(page, p.x + 40, p.y, '[data-video]')).toBe(true);
+      await page.touchscreen.tap(p.x + 40, p.y);
+      await expect(count).toHaveText('3 / 4');
+      await expect(video).not.toHaveAttribute('src', /.*/);
+    });
+  });
 });
