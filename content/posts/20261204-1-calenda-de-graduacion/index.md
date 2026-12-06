@@ -34,7 +34,7 @@ clips:
     height: 1280
     duration: 19.5
 translation:
-  source_sha256: '169127adb662bbbea483b2adcbf5532e0f21887ffaf192034ab60affde81c5d9'
+  source_sha256: '7d22990690a7465e30db8c561d81168ee28d3188b6275e236f67e7aee9e643af'
   segments:
     - lang: de
       text: |-
@@ -42,4 +42,7 @@ translation:
     - lang: de
       text: |-
         Schaut euch mal die Videos und Fotos an. In einem der Videos sieht man auch zwei riesige Puppen, die eine Ärztin und einen Arzt darstellen sollen.
+    - lang: de
+      text: |-
+        Nachtrag 05.12.2026: Heute habe ich wieder eine Calenda gesehen, diesmal anlässlich einer Hochzeit. Unten gibt's auch dazu ein Video.
 ---
