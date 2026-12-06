@@ -590,7 +590,9 @@ export function initLightbox(doc: Document = document) {
     pointers.delete(e.pointerId);
     rebase();
     // War es ein Ziehen oder Pinch, löst das Loslassen keinen Klick aus (z. B. „Bewegung erneut abspielen“)
-    if (multi || ((p.moved || p.panned) && zoomed())) blockNextClick();
+    // (auch ein abgebrochenes Wischen mit dem Finger: ein Ziehen, das kein Wischen ist, blättert nie)
+    if (multi || ((p.moved || p.panned) && (zoomed() || e.pointerType !== 'mouse')))
+      blockNextClick();
     // Doppeltipp / Doppelklick aufs Foto: ein- und auszoomen
     // (nicht im Tipp-Kreis um einen Pfeil: dort blättert der Tipp, siehe click)
     if (

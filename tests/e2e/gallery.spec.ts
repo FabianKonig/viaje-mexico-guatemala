@@ -1285,7 +1285,7 @@ test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () =
     // Pfeilmitten bei jedem Aufruf neu messen: --nav-top richtet sich nach dem jeweiligen Foto
     const mid = async (sel: string) => {
       const b = (await dialog.locator(sel).boundingBox())!;
-      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2, half: b.width / 2 };
     };
     return {
       dialog,
@@ -1300,8 +1300,9 @@ test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () =
     }) => {
       const { dialog, prev, next } = await openSecond(page, size);
       const count = dialog.locator('[data-count]');
-      // 40 px zur Bildmitte hin (auf dem Foto, nicht auf dem Pfeil, der ist nur 32 px groß)
+      // 40 px zur Bildmitte hin: auf dem Foto, nicht auf dem Pfeil (hochkant 32 px, quer 48 px groß, also halb 16 bzw. 24 px)
       let n = await next();
+      expect(n.half).toBeLessThan(40);
       await page.touchscreen.tap(n.x - 40, n.y);
       await expect(count).toHaveText('3 / 3');
       let p = await prev();
@@ -1479,21 +1480,73 @@ test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () =
     await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
   });
 
-  test('Doppeltipp zählt nicht über das Blättern hinweg (erster Tipp aufs neue Foto zoomt nicht)', async ({
+  test('Doppeltipp zählt nicht über das Blättern hinweg (Tipp, Kreis-Tipp, Tipp an gleicher Stelle: kein Zoom)', async ({
     page,
   }) => {
     const { dialog, next: nextAt } = await openSecond(page, SIZES[0]);
-    const img = dialog.locator('[data-img]');
-    const box = (await img.boundingBox())!;
-    // Tipp aufs Foto, sofort danach Kreis-Tipp (blättert), dann Tipp aufs neue Foto an gleicher Stelle
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     const n = await nextAt();
-    await page.touchscreen.tap(n.x - 40, n.y);
+    // Alles synchron in einem Durchlauf (weit unter 350 ms) und der erste und letzte Tipp an denselben
+    // Koordinaten, knapp außerhalb des Kreises (55 px): ohne Zurücksetzen von lastTap zoomte der letzte
+    await dialog.locator('[data-img]').evaluate(
+      (el, [x, y]) => {
+        const fire = (type: string, cx: number) =>
+          el.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: 8,
+              pointerType: 'touch',
+              isPrimary: true,
+              clientX: cx,
+              clientY: y,
+              bubbles: true,
+            }),
+          );
+        const tap = (cx: number) => {
+          fire('pointerdown', cx);
+          fire('pointerup', cx);
+          el.dispatchEvent(
+            new MouseEvent('click', { clientX: cx, clientY: y, detail: 1, bubbles: true }),
+          );
+        };
+        tap(x - 55); // einfacher Tipp aufs Foto (merkt sich lastTap)
+        tap(x - 40); // Kreis-Tipp: blättert 2 → 3
+        tap(x - 55); // Tipp aufs neue Foto an gleicher Stelle
+      },
+      [n.x, n.y],
+    );
     await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
-    const box2 = (await img.boundingBox())!;
-    await page.touchscreen.tap(box2.x + box2.width / 2, box2.y + box2.height / 2);
     await page.waitForTimeout(500);
     expect((await readZoom(page)).s).toBe(1);
+  });
+
+  test('ungezoomt: Ziehen (30 px), das kein Wischen ist, blättert mit nachfolgendem Klick im Kreis nicht', async ({
+    page,
+  }) => {
+    const { dialog, next: nextAt } = await openSecond(page, SIZES[0]);
+    const n = await nextAt();
+    await dialog.locator('[data-img]').evaluate(
+      (el, [x, y]) => {
+        const fire = (type: string, cx: number) =>
+          el.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: 9,
+              pointerType: 'touch',
+              isPrimary: true,
+              clientX: cx,
+              clientY: y,
+              bubbles: true,
+            }),
+          );
+        fire('pointerdown', x - 10);
+        fire('pointermove', x - 25);
+        fire('pointerup', x - 40);
+        el.dispatchEvent(
+          new MouseEvent('click', { clientX: x - 40, clientY: y, detail: 1, bubbles: true }),
+        );
+      },
+      [n.x, n.y],
+    );
+    await page.waitForTimeout(500);
+    await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
   });
 
   test('Handy quer: Tipp auf die Bildunterschrift im Kreis blättert nicht', async ({ page }) => {
