@@ -4,30 +4,34 @@ titleDe: 'Museum für Anthropologie'
 hidden: true
 place: ciudad-de-mexico
 photos:
+  - file: 13.jpg
+    alt: 'Foto 1 von 13'
+    caption: 'Morgens erstmal ein grüner Taco zum Frühstück. Der Teig ist grün, weil Feigenkaktus beigemischt wurde. Dieser Taco hier ist jedoch recht spärlich belegt.'
+    motion: 13.mp4
   - file: 01.jpg
-    alt: 'Foto 1 von 12'
+    alt: 'Foto 2 von 13'
   - file: 02.jpg
-    alt: 'Foto 2 von 12'
+    alt: 'Foto 3 von 13'
   - file: 03.jpg
-    alt: 'Foto 3 von 12'
+    alt: 'Foto 4 von 13'
   - file: 04.jpg
-    alt: 'Foto 4 von 12'
+    alt: 'Foto 5 von 13'
   - file: 05.jpg
-    alt: 'Foto 5 von 12'
+    alt: 'Foto 6 von 13'
   - file: 06.jpg
-    alt: 'Foto 6 von 12'
+    alt: 'Foto 7 von 13'
   - file: 07.jpg
-    alt: 'Foto 7 von 12'
+    alt: 'Foto 8 von 13'
   - file: 08.jpg
-    alt: 'Foto 8 von 12'
+    alt: 'Foto 9 von 13'
   - file: 09.jpg
-    alt: 'Foto 9 von 12'
+    alt: 'Foto 10 von 13'
   - file: 10.jpg
-    alt: 'Foto 10 von 12'
+    alt: 'Foto 11 von 13'
   - file: 11.jpg
-    alt: 'Foto 11 von 12'
+    alt: 'Foto 12 von 13'
   - file: 12.jpg
-    alt: 'Foto 12 von 12'
+    alt: 'Foto 13 von 13'
 translation:
   source_sha256: 'a75d3812f52fb3b9f55981cbf87fd471cb294976142dbc39f902763bf853b77a'
   segments:
