@@ -1,6 +1,5 @@
 ---
 title: 'Casa Azul'
-hidden: true
 cover: 03.jpg
 place: cholula
 photos:

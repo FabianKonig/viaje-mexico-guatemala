@@ -1,6 +1,5 @@
 ---
 title: 'Lucha Libre'
-hidden: true
 cover: 02.jpg
 place: ciudad-de-mexico
 photos:

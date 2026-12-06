@@ -1,7 +1,6 @@
 ---
 title: 'Jardín Etnobotánico de Oaxaca'
 titleDe: 'Ethnobotanischer Garten von Oaxaca'
-hidden: true
 place: oaxaca
 cover: 07.jpg
 photos:

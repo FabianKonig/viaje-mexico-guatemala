@@ -1,7 +1,6 @@
 ---
 title: 'Mi primer sismo'
 titleDe: 'Mein erstes Erdbeben'
-hidden: true
 place: oaxaca
 coverGenerated: cover.jpg
 translation:
