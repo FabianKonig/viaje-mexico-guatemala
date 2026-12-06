@@ -402,7 +402,7 @@ export function initLightbox(doc: Document = document) {
     return p === Infinity && n === Infinity ? 0 : p <= n ? -1 : 1;
   }
   /** Art des letzten Zeigers (Safari liefert pointerType am click nicht überall). */
-  let lastPointerType = 'mouse';
+  let lastPointerType = 'mouse'; // click.pointerType taugt nicht: WebKit meldet dort auch für Touch „mouse“
   /** Die letzte Berührung hat sich bewegt (Ziehen, auch ein abgebrochenes Wischen): der Kreis blättert dann nicht. */
   let dragged = false;
   dialog.addEventListener(
@@ -425,7 +425,7 @@ export function initLightbox(doc: Document = document) {
     const dir =
       dragged || (e.target as Element).closest('button, [data-caption], [data-info-row]')
         ? 0
-        : navTapDirection(e.clientX, e.clientY, (e as PointerEvent).pointerType || lastPointerType);
+        : navTapDirection(e.clientX, e.clientY, lastPointerType);
     if (e.detail > 0 && dir !== 0) {
       cancelReplay();
       show(index + dir);
