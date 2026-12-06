@@ -1,6 +1,7 @@
 ---
 title: 'Personas desaparecidas'
 titleDe: 'Verschwundene Menschen'
+hidden: true
 place: oaxaca
 cover: 01.jpg
 photos:
