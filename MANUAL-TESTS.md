@@ -32,6 +32,9 @@ pro Gerät.
    **Zoom** (vor allem **Firefox Android**, Chrome Android, iPhone): mit zwei Fingern auseinanderziehen
    zoomt bis 4-fach, ein Finger verschiebt, Doppeltipp zoomt ein und aus; Vor/Zurück und ✕ bleiben
    auch gezoomt sichtbar; Tippen auf Vor/Zurück zeigt das andere Foto wieder in 1-fach. Computer: Mausrad, Doppelklick, Ziehen.
+   **Tipp-Kreis** (iPhone und Android, hochkant und quer): ein Tipp knapp neben Vor/Zurück aufs Foto
+   blättert, auch auf einem Video (bei laufendem Video ebenso, nicht auf der Bedienleiste unten); gezoomt
+   blättert er nicht und der Zoom bleibt.
 6. Querformat drehen: Großansicht und Seite passen sich an.
 7. **Schrift größer stellen** (iOS: Einstellungen → Anzeige → Textgröße; Android: Schriftgröße):
    nichts überlappt.
