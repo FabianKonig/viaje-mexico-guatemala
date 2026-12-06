@@ -10,8 +10,12 @@
  * mehr Platz fürs Foto); ein Knopf beendet ihn wieder, und diese Wahl gilt für den Rest der Sitzung.
  * Das Foto lässt sich bis 4-fach zoomen (Pinch, Doppeltipp/Doppelklick, Mausrad, Tasten + − 0) und dann
  * mit dem Finger oder der Maus verschieben; solange gezoomt ist, ist das Wischen pausiert (Vor/Zurück bleiben bedienbar).
+ * Am Touchgerät blättert ein Tipp in einem unsichtbaren Kreis (50 px Radius) um die Mitte jedes sichtbaren
+ * Pfeils wie ein Tipp auf den Pfeil, auch wenn er aufs Foto fällt; das hat Vorrang vor „Bewegtfoto erneut
+ * abspielen“ und Doppeltipp-Zoom. Nur ungezoomt (gezoomt blättern nur die Pfeile selbst).
+ * Gesten (Wischen, Pinch, Verschieben) bleiben unberührt, die Maus auch.
  */
-import { nearBox } from '../lib/hit';
+import { nearBox, withinCircle } from '../lib/hit';
 import {
   DOUBLE_TAP_ZOOM,
   IDENTITY,
@@ -215,6 +219,7 @@ export function initLightbox(doc: Document = document) {
     resetVideo();
     resetMotion();
     resetZoom();
+    lastTap = null; // ein Doppeltipp zählt nicht über das Blättern hinweg
     img.hidden = clip;
     video.hidden = !clip;
     if (clip) {
@@ -317,6 +322,7 @@ export function initLightbox(doc: Document = document) {
   next.addEventListener('click', () => show(index + 1));
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    lastPointerType = 'mouse'; // die Eingabeart gilt nur für eine Sitzung der Großansicht
     doc.documentElement.classList.remove('has-lightbox');
     fsExit();
     img.src = EMPTY_IMAGE;
@@ -367,15 +373,62 @@ export function initLightbox(doc: Document = document) {
   // Klick auf den dunklen Hintergrund (nicht auf Bild, Knöpfe oder in deren Schutzzone) schließt
   let skipClick = false;
   /** Der nächste Klick gehört zu einer Wisch-, Zoom- oder Verschiebegeste und tut nichts weiter. */
+  let skipTimer: ReturnType<typeof setTimeout> | undefined;
   function blockNextClick() {
     skipClick = true;
-    setTimeout(() => (skipClick = false), 400);
+    clearTimeout(skipTimer);
+    skipTimer = setTimeout(() => (skipClick = false), 400);
   }
   const nearNav = (x: number, y: number) =>
     [prev, next].some((b) => !b.hidden && nearBox(x, y, b.getBoundingClientRect()));
+  /** Richtung (-1 zurück, +1 weiter, 0 keine), wenn ein Touch-Tipp im Kreis um einen sichtbaren Pfeil liegt. Maus nie, gezoomt nie. */
+  function navTapDirection(x: number, y: number, pointerType: string): number {
+    // Gezoomt gilt der Kreis nicht: ein Tipp am Rand soll den Zoom nicht verwerfen (die Pfeile selbst blättern weiter)
+    if (pointerType === 'mouse' || zoomed()) return 0;
+    // Bedienleiste des Videos (unten): dort gehört der Tipp dem Player
+    // (nur solange der Player Bedienelemente zeigt; ein Standbild mit Play-Knopf hat keine Leiste)
+    const v = video.hidden || !video.controls ? null : video.getBoundingClientRect();
+    if (v && y > v.bottom - CONTROLS_HEIGHT && y <= v.bottom && x >= v.left && x <= v.right)
+      return 0;
+    const dist = (b: HTMLElement) => {
+      const r = b.getBoundingClientRect();
+      return b.hidden || !withinCircle(x, y, r)
+        ? Infinity
+        : Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
+    };
+    const p = dist(prev);
+    const n = dist(next);
+    // Überlappen die Kreise (winziges Fenster), gilt der nähere Pfeil
+    return p === Infinity && n === Infinity ? 0 : p <= n ? -1 : 1;
+  }
+  /** Art des letzten Zeigers (Safari liefert pointerType am click nicht überall). */
+  let lastPointerType = 'mouse'; // click.pointerType taugt nicht: WebKit meldet dort auch für Touch „mouse“
+  /** Die letzte Berührung hat sich bewegt (Ziehen, auch ein abgebrochenes Wischen): der Kreis blättert dann nicht. */
+  let dragged = false;
+  dialog.addEventListener(
+    'pointerdown',
+    (e) => {
+      lastPointerType = e.pointerType;
+      dragged = false;
+      // Ein neuer Tipp beginnt: ein Klick, der nach einer Geste nie kam, darf ihn nicht verschlucken
+      skipClick = false;
+    },
+    true,
+  );
   dialog.addEventListener('click', (e) => {
     if (skipClick) {
       skipClick = false;
+      return;
+    }
+    // Tipp im Kreis um einen Pfeil (nur Touch, nicht auf Knöpfen selbst): blättert wie der Pfeil
+    // (nicht auf Bildunterschrift und Kamera-Kasten, die im Querformat neben dem Foto im Kreis liegen können)
+    const dir =
+      dragged || (e.target as Element).closest('button, [data-caption], [data-info-row]')
+        ? 0
+        : navTapDirection(e.clientX, e.clientY, lastPointerType);
+    if (e.detail > 0 && dir !== 0) {
+      cancelReplay();
+      show(index + dir);
       return;
     }
     // Rund um Vor/Zurück schließt ein Tipp nicht: ein knapp danebengesetzter Tipp soll nichts zumachen
@@ -535,6 +588,8 @@ export function initLightbox(doc: Document = document) {
       pan = { x: p.x, y: p.y };
     }
   });
+  /** Der Tipp auf das Video hat schon über die Zeiger-Ereignisse geblättert (dann tut die Touch-Rückfalllösung nichts). */
+  let videoTapNavigated = false;
   const release = (e: PointerEvent, cancelled: boolean) => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
@@ -542,8 +597,18 @@ export function initLightbox(doc: Document = document) {
     rebase();
     // War es ein Ziehen oder Pinch, löst das Loslassen keinen Klick aus (z. B. „Bewegung erneut abspielen“)
     if (multi || (p.moved && zoomed())) blockNextClick();
+    // Ein Ziehen mit dem Finger, das kein Wischen ist, blättert auch im Tipp-Kreis nie (nur dort, sonst bleibt alles wie sonst)
+    if (e.pointerType !== 'mouse' && p.moved) dragged = true;
     // Doppeltipp / Doppelklick aufs Foto: ein- und auszoomen
-    if (!cancelled && p.photo && !multi && !p.moved && e.timeStamp - p.downAt < 400) {
+    // (ungezoomt nicht im Tipp-Kreis um einen Pfeil: dort blättert der Tipp, siehe click)
+    if (
+      !cancelled &&
+      p.photo &&
+      !multi &&
+      !p.moved &&
+      e.timeStamp - p.downAt < 400 &&
+      navTapDirection(e.clientX, e.clientY, e.pointerType) === 0
+    ) {
       if (
         lastTap &&
         e.timeStamp - lastTap.t < DOUBLE_TAP_MS &&
@@ -554,7 +619,20 @@ export function initLightbox(doc: Document = document) {
         blockNextClick();
       } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     }
+    // Tipp im Kreis auf ein Video mit Bedienelementen: Chrome schickt danach keinen click (der Tipp gehört
+    // dem Player), darum blättert der Kreis dort schon beim Loslassen; ein folgender click (Safari) tut nichts
+    const videoTap = !cancelled && !multi && !p.moved && e.target === video && video.controls;
     if (pointers.size === 0) multi = false;
+    if (videoTap) {
+      const dir = navTapDirection(e.clientX, e.clientY, e.pointerType);
+      if (dir !== 0) {
+        tracking = false;
+        videoTapNavigated = true;
+        blockNextClick();
+        show(index + dir);
+        return;
+      }
+    }
     // Wischen zum Blättern
     if (!tracking) return;
     tracking = false;
@@ -566,6 +644,33 @@ export function initLightbox(doc: Document = document) {
       show(dx < 0 ? index + 1 : index - 1);
     }
   };
+  // Rückfall für Firefox: Auf einem Video mit Bedienelementen schickt es dem Seitencode nur Touch-Ereignisse
+  // (weder Zeiger-Ereignisse noch click), der Kreis um „Zurück/Weiter“ blättert dort darum schon beim Loslassen
+  let videoTouch: { x: number; y: number } | null = null;
+  stage.addEventListener('touchstart', (e) => {
+    videoTapNavigated = false;
+    const t = e.touches[0];
+    videoTouch =
+      e.touches.length === 1 && e.target === video && video.controls
+        ? { x: t.clientX, y: t.clientY }
+        : null;
+  });
+  stage.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (videoTouch && Math.hypot(t.clientX - videoTouch.x, t.clientY - videoTouch.y) > 10)
+      videoTouch = null;
+  });
+  stage.addEventListener('touchend', (e) => {
+    const start = videoTouch;
+    videoTouch = null;
+    if (!start || videoTapNavigated || e.touches.length > 0) return;
+    const dir = navTapDirection(start.x, start.y, 'touch');
+    if (dir === 0) return;
+    tracking = false;
+    blockNextClick();
+    cancelReplay();
+    show(index + dir);
+  });
   stage.addEventListener('pointerup', (e) => release(e, false));
   stage.addEventListener('pointercancel', (e) => release(e, true));
 }
