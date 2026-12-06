@@ -1266,3 +1266,141 @@ test('Lightbox: Tipp knapp neben Vor/Zurück schließt nicht, weiter weg im Dunk
     await expect(dialog).toBeHidden();
   }
 });
+
+test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () => {
+  test.use({ hasTouch: true });
+  const SIZES = [
+    { name: 'hochkant', width: 390, height: 844 },
+    { name: 'quer', width: 844, height: 390 },
+  ];
+
+  /** Öffnet das zweite Foto (2 / 3) und liefert die Mitten der Pfeile. */
+  async function openSecond(page: import('@playwright/test').Page, size: (typeof SIZES)[number]) {
+    await page.setViewportSize(size);
+    await page.goto(EXAMPLE);
+    const dialog = page.locator('dialog[data-lightbox]');
+    // Öffnen per Klick (auch mit Touch-Kontext löst das den Link aus)
+    await page.locator('.gallery__link').nth(1).click();
+    await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+    const mid = async (sel: string) => {
+      const b = (await dialog.locator(sel).boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    return { dialog, prev: await mid('[data-prev]'), next: await mid('[data-next]') };
+  }
+
+  for (const size of SIZES) {
+    test(`${size.name}: Tipp 40 px neben der Pfeilmitte blättert, 60 px daneben nicht`, async ({
+      page,
+    }) => {
+      const { dialog, prev, next } = await openSecond(page, size);
+      const count = dialog.locator('[data-count]');
+      // 40 px zur Bildmitte hin (auf dem Foto, nicht auf dem Pfeil, der ist nur 32 px groß)
+      await page.touchscreen.tap(next.x - 40, next.y);
+      await expect(count).toHaveText('3 / 3');
+      await page.touchscreen.tap(prev.x + 40, prev.y);
+      await expect(count).toHaveText('2 / 3');
+      // 60 px daneben: nichts passiert (die Großansicht bleibt offen, die Schutzzone schließt nicht)
+      await page.touchscreen.tap(next.x - 60, next.y);
+      await page.touchscreen.tap(prev.x + 60, prev.y);
+      await page.waitForTimeout(500);
+      await expect(count).toHaveText('2 / 3');
+      await expect(dialog).toBeVisible();
+    });
+
+    test(`${size.name}: Doppeltipp im Kreis blättert zweimal und zoomt nicht`, async ({ page }) => {
+      const { dialog, next } = await openSecond(page, size);
+      await page.touchscreen.tap(next.x - 40, next.y);
+      await page.touchscreen.tap(next.x - 40, next.y);
+      await expect(dialog.locator('[data-count]')).toHaveText('1 / 3'); // 2 → 3 → 1
+      expect((await readZoom(page)).s).toBe(1);
+    });
+  }
+
+  test('Wischen, das im Kreis beginnt, blättert genau einmal', async ({ page }) => {
+    const { dialog, next } = await openSecond(page, SIZES[0]);
+    const img = dialog.locator('[data-img]');
+    // Wischen nach links endet im Kreis; der folgende Klick darf nicht noch einmal blättern
+    await img.evaluate(
+      (el, [x, y]) => {
+        const fire = (type: string, cx: number) =>
+          el.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: 3,
+              pointerType: 'touch',
+              isPrimary: true,
+              clientX: cx,
+              clientY: y,
+              bubbles: true,
+            }),
+          );
+        fire('pointerdown', x + 40);
+        fire('pointermove', x + 10);
+        fire('pointerup', x - 20);
+        el.dispatchEvent(
+          new MouseEvent('click', { clientX: x - 20, clientY: y, detail: 1, bubbles: true }),
+        );
+      },
+      [next.x, next.y],
+    );
+    await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
+    await page.waitForTimeout(500);
+    await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
+  });
+
+  test('gezoomt verschiebt ein Ziehen im Kreis das Foto und blättert nicht', async ({ page }) => {
+    const { dialog, next } = await openSecond(page, SIZES[0]);
+    const img = dialog.locator('[data-img]');
+    const box = (await img.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    // Doppeltipp in der Fotomitte zoomt
+    await page.touchscreen.tap(cx, cy);
+    await page.touchscreen.tap(cx, cy);
+    await expect.poll(async () => (await readZoom(page)).s).toBeGreaterThan(1);
+    const before = await readZoom(page);
+    await img.evaluate(
+      (el, [x, y]) => {
+        const fire = (type: string, cx: number) =>
+          el.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: 4,
+              pointerType: 'touch',
+              isPrimary: true,
+              clientX: cx,
+              clientY: y,
+              bubbles: true,
+            }),
+          );
+        fire('pointerdown', x - 30);
+        fire('pointermove', x - 60);
+        fire('pointermove', x - 90);
+        fire('pointerup', x - 90);
+        el.dispatchEvent(
+          new MouseEvent('click', { clientX: x - 90, clientY: y, detail: 1, bubbles: true }),
+        );
+      },
+      [next.x, next.y],
+    );
+    await page.waitForTimeout(500);
+    await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+    expect((await readZoom(page)).x).not.toBe(before.x);
+  });
+
+  test('Maus am Computer: Klick 40 px neben dem Pfeil blättert nicht', async ({ browser }) => {
+    const context = await browser.newContext({
+      hasTouch: false,
+      viewport: { width: 1280, height: 800 },
+    });
+    const page = await context.newPage();
+    await page.goto(EXAMPLE);
+    const dialog = page.locator('dialog[data-lightbox]');
+    await page.locator('.gallery__link').nth(1).click();
+    await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+    const b = (await dialog.locator('[data-next]').boundingBox())!;
+    await page.mouse.click(b.x + b.width / 2 - 40, b.y + b.height / 2);
+    await page.waitForTimeout(500);
+    await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
+    await context.close();
+  });
+});

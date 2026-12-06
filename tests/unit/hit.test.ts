@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_GUARD, nearBox } from '../../src/lib/hit';
+import { NAV_GUARD, NAV_TAP_RADIUS, nearBox, withinCircle } from '../../src/lib/hit';
 
 const box = { left: 100, right: 148, top: 300, bottom: 348 };
 
@@ -16,5 +16,24 @@ describe('nearBox (Schutzzone um Vor/Zurück)', () => {
   });
   it('ein verborgener (leerer) Knopf schützt nichts', () => {
     expect(nearBox(0, 0, { left: 0, right: 0, top: 0, bottom: 0 })).toBe(false);
+  });
+});
+
+describe('withinCircle (Tipp-Kreis um die Pfeilmitte)', () => {
+  const cx = 124; // Mitte der Box
+  const cy = 324;
+  it('hat 50 px Radius', () => expect(NAV_TAP_RADIUS).toBe(50));
+  it('trifft innerhalb des Radius', () => {
+    expect(withinCircle(cx, cy, box)).toBe(true);
+    expect(withinCircle(cx + 30, cy + 30, box)).toBe(true);
+  });
+  it('trifft genau auf dem Rand (vom Mittelpunkt gemessen), nicht außerhalb', () => {
+    expect(withinCircle(cx + 50, cy, box)).toBe(true);
+    expect(withinCircle(cx, cy - 50, box)).toBe(true);
+    expect(withinCircle(cx + 50.1, cy, box)).toBe(false);
+    expect(withinCircle(cx + 36, cy + 36, box)).toBe(false); // Ecke des Quadrats, Abstand ≈ 50,9
+  });
+  it('ein verborgener (leerer) Pfeil zählt nie', () => {
+    expect(withinCircle(0, 0, { left: 0, right: 0, top: 0, bottom: 0 })).toBe(false);
   });
 });
