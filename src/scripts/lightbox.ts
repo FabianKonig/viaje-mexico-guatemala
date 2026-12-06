@@ -34,6 +34,8 @@ export const EMPTY_IMAGE =
 
 /** Höhe der Bedienleiste des Browser-Players am unteren Rand des Videos (px), dort wird nicht geblättert. */
 const CONTROLS_HEIGHT = 56;
+/** Bewegung (px), ab der ein Finger auf dem gezoomten Foto es verschiebt statt zu tippen (Wackeln bleibt ein Tipp). */
+const PAN_SLOP = 4;
 /** Zwei Tipps innerhalb dieser Zeit (ms) sind ein Doppeltipp; ebenso lange wartet das erneute Abspielen. */
 const DOUBLE_TAP_MS = 350;
 
@@ -400,10 +402,13 @@ export function initLightbox(doc: Document = document) {
   }
   /** Art des letzten Zeigers (Safari liefert pointerType am click nicht überall). */
   let lastPointerType = 'mouse';
+  /** Die letzte Berührung hat sich bewegt (Ziehen, auch ein abgebrochenes Wischen): der Kreis blättert dann nicht. */
+  let dragged = false;
   dialog.addEventListener(
     'pointerdown',
     (e) => {
       lastPointerType = e.pointerType;
+      dragged = false;
       // Ein neuer Tipp beginnt: ein Klick, der nach einer Geste nie kam, darf ihn nicht verschlucken
       skipClick = false;
     },
@@ -416,9 +421,10 @@ export function initLightbox(doc: Document = document) {
     }
     // Tipp im Kreis um einen Pfeil (nur Touch, nicht auf Knöpfen selbst): blättert wie der Pfeil
     // (nicht auf Bildunterschrift und Kamera-Kasten, die im Querformat neben dem Foto im Kreis liegen können)
-    const dir = (e.target as Element).closest('button, [data-caption], [data-info-row]')
-      ? 0
-      : navTapDirection(e.clientX, e.clientY, lastPointerType);
+    const dir =
+      dragged || (e.target as Element).closest('button, [data-caption], [data-info-row]')
+        ? 0
+        : navTapDirection(e.clientX, e.clientY, lastPointerType);
     if (e.detail > 0 && dir !== 0) {
       cancelReplay();
       show(index + dir);
@@ -498,7 +504,7 @@ export function initLightbox(doc: Document = document) {
     downAt: number;
     photo: boolean; // Berührung begann auf dem Foto
     moved: boolean;
-    panned: boolean; // das Foto wurde (auch nur ein wenig) verschoben
+    panned: boolean; // das Foto hat sich beim Ziehen tatsächlich verschoben
   }
   const pointers = new Map<number, Tracked>();
   let pinchStart: { dist: number; mid: Point; view: View } | null = null;
@@ -579,8 +585,15 @@ export function initLightbox(doc: Document = document) {
         ),
       );
     } else if (pan && p.photo) {
-      if (p.x !== lastX || p.y !== lastY) p.panned = true;
+      const before = view;
       applyView(panBy(view, p.x - lastX, p.y - lastY, img.offsetWidth, img.offsetHeight));
+      // Nur wenn sich die Ansicht wirklich ändert (nicht am Rand) und der Finger mehr als ein Wackeln
+      // (PAN_SLOP, bewusst kleiner als die 10 px von „moved“) gezogen hat, ist es kein Tipp mehr
+      if (
+        (view.x !== before.x || view.y !== before.y) &&
+        Math.hypot(p.x - p.downX, p.y - p.downY) > PAN_SLOP
+      )
+        p.panned = true;
       pan = { x: p.x, y: p.y };
     }
   });
@@ -590,9 +603,9 @@ export function initLightbox(doc: Document = document) {
     pointers.delete(e.pointerId);
     rebase();
     // War es ein Ziehen oder Pinch, löst das Loslassen keinen Klick aus (z. B. „Bewegung erneut abspielen“)
-    // (auch ein abgebrochenes Wischen mit dem Finger: ein Ziehen, das kein Wischen ist, blättert nie)
-    if (multi || ((p.moved || p.panned) && (zoomed() || e.pointerType !== 'mouse')))
-      blockNextClick();
+    if (multi || ((p.moved || p.panned) && zoomed())) blockNextClick();
+    // Ein Ziehen mit dem Finger, das kein Wischen ist, blättert auch im Tipp-Kreis nie (nur dort, sonst bleibt alles wie sonst)
+    if (e.pointerType !== 'mouse' && (p.moved || p.panned)) dragged = true;
     // Doppeltipp / Doppelklick aufs Foto: ein- und auszoomen
     // (nicht im Tipp-Kreis um einen Pfeil: dort blättert der Tipp, siehe click)
     if (

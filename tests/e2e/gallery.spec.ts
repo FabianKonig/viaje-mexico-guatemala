@@ -1549,17 +1549,102 @@ test.describe('Lightbox: Tipp-Kreis (50 px) um Vor/Zurück am Touchgerät', () =
     await expect(dialog.locator('[data-count]')).toHaveText('2 / 3');
   });
 
-  test('Handy quer: Tipp auf die Bildunterschrift im Kreis blättert nicht', async ({ page }) => {
+  test('Handy quer: Tipp auf die Bildunterschrift im Kreis um „Weiter“ blättert nicht', async ({
+    page,
+  }) => {
     await page.setViewportSize(SIZES[1]);
     await page.goto(EXAMPLE);
+    // lange Bildunterschrift, damit sie hoch genug ist und neben dem Foto bis zum Pfeil reicht
+    const long = Array.from({ length: 200 }, (_, i) => `palabra${i}`).join(' ');
+    await page.evaluate((t) => {
+      document.querySelectorAll<HTMLElement>('.gallery__link')[0].dataset.caption = t;
+    }, long);
     const dialog = page.locator('dialog[data-lightbox]');
-    await page.locator('.gallery__link').nth(2).click(); // Foto mit Bildunterschrift
-    await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
+    await page.locator('.gallery__link').first().click();
+    await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
     const caption = dialog.locator('[data-caption]');
     await expect(caption).toBeVisible();
     const c = (await caption.boundingBox())!;
-    await page.touchscreen.tap(c.x + c.width / 2, c.y + 5);
+    const b = (await dialog.locator('[data-next]').boundingBox())!;
+    const px = b.x + b.width / 2 - 40;
+    const py = b.y + b.height / 2;
+    // der Tippunkt liegt 40 px neben der Pfeilmitte (im Kreis, nicht auf dem Pfeil) und in der Bildunterschrift
+    expect(b.width / 2).toBeLessThan(40);
+    expect(px).toBeGreaterThanOrEqual(c.x);
+    expect(px).toBeLessThanOrEqual(c.x + c.width);
+    expect(py).toBeGreaterThanOrEqual(c.y);
+    expect(py).toBeLessThanOrEqual(c.y + c.height);
+    await page.touchscreen.tap(px, py);
     await page.waitForTimeout(500);
+    await expect(dialog.locator('[data-count]')).toHaveText('1 / 3');
+  });
+
+  test('ungezoomt: kurzes Ziehen (20 px) auf dem dunklen Hintergrund schließt wie bisher', async ({
+    page,
+  }) => {
+    const { dialog } = await openSecond(page, SIZES[0]);
+    await dialog.locator('[data-stage]').evaluate((el) => {
+      const fire = (type: string, x: number) =>
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 11,
+            pointerType: 'touch',
+            isPrimary: true,
+            clientX: x,
+            clientY: 20,
+            bubbles: true,
+          }),
+        );
+      fire('pointerdown', 200);
+      fire('pointermove', 210);
+      fire('pointermove', 220);
+      fire('pointerup', 220);
+      el.dispatchEvent(
+        new MouseEvent('click', { clientX: 220, clientY: 20, detail: 1, bubbles: true }),
+      );
+    });
+    await expect(dialog).toBeHidden();
+  });
+
+  test('gezoomt, Foto schon am Rand: 2 px Wackeln im Kreis ist ein Tipp und blättert', async ({
+    page,
+  }) => {
+    const { dialog, next: nextAt } = await openSecond(page, SIZES[0]);
+    const img = dialog.locator('[data-img]');
+    const box = (await img.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect.poll(async () => (await readZoom(page)).s).toBeGreaterThan(1);
+    const n = await nextAt();
+    await img.evaluate(
+      (el, [x, y]) => {
+        const fire = (type: string, id: number, cx: number) =>
+          el.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: id,
+              pointerType: 'touch',
+              isPrimary: true,
+              clientX: cx,
+              clientY: y,
+              bubbles: true,
+            }),
+          );
+        // erst weit nach links ziehen: das Foto sitzt danach am Rand
+        for (const id of [21, 22]) {
+          fire('pointerdown', id, 300);
+          fire('pointermove', id, 0);
+          fire('pointerup', id, 0);
+        }
+        // Wackeln um 2 px weiter nach links: die Ansicht ändert sich nicht
+        fire('pointerdown', 23, x - 30);
+        fire('pointermove', 23, x - 32);
+        fire('pointerup', 23, x - 32);
+        el.dispatchEvent(
+          new MouseEvent('click', { clientX: x - 32, clientY: y, detail: 1, bubbles: true }),
+        );
+      },
+      [n.x, n.y],
+    );
     await expect(dialog.locator('[data-count]')).toHaveText('3 / 3');
   });
 });
