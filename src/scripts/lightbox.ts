@@ -218,6 +218,7 @@ export function initLightbox(doc: Document = document) {
     resetVideo();
     resetMotion();
     resetZoom();
+    lastTap = null; // ein Doppeltipp zählt nicht über das Blättern hinweg
     img.hidden = clip;
     video.hidden = !clip;
     if (clip) {
@@ -370,9 +371,11 @@ export function initLightbox(doc: Document = document) {
   // Klick auf den dunklen Hintergrund (nicht auf Bild, Knöpfe oder in deren Schutzzone) schließt
   let skipClick = false;
   /** Der nächste Klick gehört zu einer Wisch-, Zoom- oder Verschiebegeste und tut nichts weiter. */
+  let skipTimer: ReturnType<typeof setTimeout> | undefined;
   function blockNextClick() {
     skipClick = true;
-    setTimeout(() => (skipClick = false), 400);
+    clearTimeout(skipTimer);
+    skipTimer = setTimeout(() => (skipClick = false), 400);
   }
   const nearNav = (x: number, y: number) =>
     [prev, next].some((b) => !b.hidden && nearBox(x, y, b.getBoundingClientRect()));
@@ -380,24 +383,40 @@ export function initLightbox(doc: Document = document) {
   function navTapDirection(x: number, y: number, pointerType: string): number {
     if (pointerType === 'mouse') return 0;
     // Bedienleiste des Videos (unten): dort gehört der Tipp dem Player
-    const v = video.hidden ? null : video.getBoundingClientRect();
-    if (v && y > v.bottom - CONTROLS_HEIGHT && x >= v.left && x <= v.right) return 0;
-    const inCircle = (b: HTMLElement) => !b.hidden && withinCircle(x, y, b.getBoundingClientRect());
-    const p = inCircle(prev);
-    const n = inCircle(next);
-    if (p && n) return x < innerWidth / 2 ? -1 : 1; // Kreise überlappen nur bei winzigem Fenster
-    return p ? -1 : n ? 1 : 0;
+    // (nur solange der Player Bedienelemente zeigt; ein Standbild mit Play-Knopf hat keine Leiste)
+    const v = video.hidden || !video.controls ? null : video.getBoundingClientRect();
+    if (v && y > v.bottom - CONTROLS_HEIGHT && y <= v.bottom && x >= v.left && x <= v.right)
+      return 0;
+    const dist = (b: HTMLElement) => {
+      const r = b.getBoundingClientRect();
+      return b.hidden || !withinCircle(x, y, r)
+        ? Infinity
+        : Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
+    };
+    const p = dist(prev);
+    const n = dist(next);
+    // Überlappen die Kreise (winziges Fenster), gilt der nähere Pfeil
+    return p === Infinity && n === Infinity ? 0 : p <= n ? -1 : 1;
   }
   /** Art des letzten Zeigers (Safari liefert pointerType am click nicht überall). */
   let lastPointerType = 'mouse';
-  dialog.addEventListener('pointerdown', (e) => (lastPointerType = e.pointerType), true);
+  dialog.addEventListener(
+    'pointerdown',
+    (e) => {
+      lastPointerType = e.pointerType;
+      // Ein neuer Tipp beginnt: ein Klick, der nach einer Geste nie kam, darf ihn nicht verschlucken
+      skipClick = false;
+    },
+    true,
+  );
   dialog.addEventListener('click', (e) => {
     if (skipClick) {
       skipClick = false;
       return;
     }
     // Tipp im Kreis um einen Pfeil (nur Touch, nicht auf Knöpfen selbst): blättert wie der Pfeil
-    const dir = (e.target as Element).closest('button')
+    // (nicht auf Bildunterschrift und Kamera-Kasten, die im Querformat neben dem Foto im Kreis liegen können)
+    const dir = (e.target as Element).closest('button, [data-caption], [data-info-row]')
       ? 0
       : navTapDirection(e.clientX, e.clientY, lastPointerType);
     if (e.detail > 0 && dir !== 0) {
@@ -479,6 +498,7 @@ export function initLightbox(doc: Document = document) {
     downAt: number;
     photo: boolean; // Berührung begann auf dem Foto
     moved: boolean;
+    panned: boolean; // das Foto wurde (auch nur ein wenig) verschoben
   }
   const pointers = new Map<number, Tracked>();
   let pinchStart: { dist: number; mid: Point; view: View } | null = null;
@@ -520,6 +540,7 @@ export function initLightbox(doc: Document = document) {
       downAt: e.timeStamp,
       photo: e.target === img,
       moved: false,
+      panned: false,
     });
     if (pointers.size > 1) multi = true;
     // Wischen zum Blättern: nur mit einem Finger (nicht Maus) und nur ungezoomt
@@ -558,6 +579,7 @@ export function initLightbox(doc: Document = document) {
         ),
       );
     } else if (pan && p.photo) {
+      if (p.x !== lastX || p.y !== lastY) p.panned = true;
       applyView(panBy(view, p.x - lastX, p.y - lastY, img.offsetWidth, img.offsetHeight));
       pan = { x: p.x, y: p.y };
     }
@@ -568,7 +590,7 @@ export function initLightbox(doc: Document = document) {
     pointers.delete(e.pointerId);
     rebase();
     // War es ein Ziehen oder Pinch, löst das Loslassen keinen Klick aus (z. B. „Bewegung erneut abspielen“)
-    if (multi || (p.moved && zoomed())) blockNextClick();
+    if (multi || ((p.moved || p.panned) && zoomed())) blockNextClick();
     // Doppeltipp / Doppelklick aufs Foto: ein- und auszoomen
     // (nicht im Tipp-Kreis um einen Pfeil: dort blättert der Tipp, siehe click)
     if (
