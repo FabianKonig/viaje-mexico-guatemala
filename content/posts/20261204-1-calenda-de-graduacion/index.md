@@ -1,6 +1,7 @@
 ---
 title: 'Calenda de Graduación'
 titleDe: 'Umzug zur Graduierung'
+hidden: true
 place: oaxaca
 cover: 06.jpg
 photos:

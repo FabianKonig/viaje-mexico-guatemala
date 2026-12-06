@@ -1,5 +1,6 @@
 ---
 title: 'Barrio de Jalatlaco'
+hidden: true
 place: oaxaca
 cover: 05.jpg
 photos:
